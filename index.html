@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Body log</title>
+<meta name="claude:search" content="A personal health tracker app with a bright frosted-glass look. Log weight, waist, chest and neck measurements and see them as line charts, and keep a quick daily food diary with autocomplete plus good, OK or bad ratings for eyes, skin rash and stomach to spot possible food triggers. Similar to a body measurement tracker or a food and symptom journal.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Body Log">
+<meta name="theme-color" content="#8fdcff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#0b1b2b,#f4f8ff);--sub:light-dark(rgba(11,27,43,.6),rgba(244,248,255,.66));--glass:light-dark(rgba(255,255,255,.44),rgba(28,38,70,.46));--glass2:light-dark(rgba(255,255,255,.78),rgba(44,58,100,.8));--edge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.25));--line:light-dark(rgba(11,27,43,.08),rgba(255,255,255,.1));--b1:light-dark(#7fd3ff,#1660c9);--b2:light-dark(#ffb36b,#c2481f);--b3:light-dark(#b8f59a,#167a4c);--b4:light-dark(#ff9cc0,#a8235a);--base:light-dark(#eaf7ff,#081226);--blue:#0a84ff;--good:#2fc45a;--ok:#ffb300;--bad:#ff4a5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--base)}
+body{margin:0;color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 45% at 8% 0%,var(--b1),transparent 70%),radial-gradient(55% 40% at 100% 18%,var(--b2),transparent 70%),radial-gradient(60% 45% at 0% 78%,var(--b3),transparent 70%),radial-gradient(55% 45% at 100% 100%,var(--b4),transparent 70%),var(--base)}
+main{max-width:640px;margin:0 auto}
+h1{font:800 38px/1.05 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:8px 4px 18px}
+h2{font-size:21px;font-weight:700;margin:28px 6px 10px}
+.g{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border-radius:28px;box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px rgba(255,255,255,.28),0 12px 32px rgba(20,50,90,.14)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sub{color:var(--sub)}
+.empty{padding:22px;color:var(--sub);text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.hero{padding:22px 22px 18px}
+.hero .lbl{font-size:15px;font-weight:600;color:var(--sub)}
+.big{font:800 60px/1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.03em;margin:6px 0 4px}
+.big small{font-size:22px;font-weight:600;color:var(--sub);margin-left:4px}
+.delta{font-size:15px;font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.trio div{background:var(--glass2);border-radius:18px;padding:10px 12px;box-shadow:inset 0 1px 0 var(--edge)}
+.trio b{display:block;font-size:22px}
+.trio span{font-size:13px;color:var(--sub)}
+.seg{display:flex;gap:4px;padding:5px;margin:18px 0 10px;border-radius:999px}
+.seg button{flex:1;min-height:40px;border-radius:999px;font-size:15px;font-weight:600;color:var(--sub);transition:background .25s,color .25s}
+.seg button[aria-pressed=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 1px 0 var(--edge),0 4px 12px rgba(20,50,90,.15)}
+.chart{padding:16px 10px 10px}
+#ch{display:block;width:100%;height:220px;overflow:visible}
+#ch text{font-size:12px;fill:var(--sub)}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;margin-top:16px;border-radius:999px;font-size:18px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3aa0ff,#0a6cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px rgba(10,108,255,.35)}
+.row{display:flex;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--line);width:100%;text-align:left;min-height:56px}
+.row:first-child{border-top:0}
+.row .d{font-weight:600;flex:none}
+.row .v{flex:1}
+.row .v{font-size:14px;color:var(--sub);text-align:right}
+.link{display:block;margin:26px auto 0;color:var(--blue);font-size:15px;font-weight:600;min-height:44px}
+</style>
+<section id="body">
+  <h1>Body</h1>
+  <div class="g hero">
+    <div class="lbl">Weight</div>
+    <div class="big" id="bw">—</div>
+    <div class="delta" id="bwd"></div>
+    <div class="trio" id="trio"></div>
+  </div>
+  <div class="g seg" id="mseg" role="group" aria-label="Chart metric"></div>
+  <div class="g chart"><svg id="ch" role="img" aria-label="Chart"></svg></div>
+  <button class="cta" id="addM">＋ Add measurement</button>
+  <h2>History</h2>
+  <div class="g" id="hist"></div>
+  <button class="link" id="bk">Back up or restore data</button>
+</section>
+
+<style>
+.dayb{display:flex;align-items:center;justify-content:space-between;padding:6px;border-radius:999px;margin-bottom:14px}
+.dayb button{width:46px;height:46px;border-radius:50%;font-size:24px;font-weight:600}
+.dayb span{font-weight:700;font-size:18px}
+.box{padding:14px}
+.inp{display:flex;gap:8px}
+.inp input{flex:1;font:inherit;font-size:18px;color:var(--ink);background:var(--glass2);border:0;border-radius:18px;padding:0 16px;min-height:54px;box-shadow:inset 0 1px 0 var(--edge)}
+.inp button{min-width:72px;border-radius:18px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3aa0ff,#0a6cff)}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sug:empty{display:none}
+.sug button{min-height:42px;padding:0 15px;border-radius:999px;background:var(--glass2);font-size:16px;font-weight:600;box-shadow:inset 0 1px 0 var(--edge),0 3px 8px rgba(20,50,90,.1)}
+.sug .hd{width:100%;font-size:13px;color:var(--sub);margin:2px 4px -2px}
+.fl{margin-top:8px}
+.fi{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 8px;border-top:1px solid var(--line)}
+.fi:first-child{border-top:0}
+.fi b{flex:1;font-weight:600}
+.fi span{font-size:14px;color:var(--sub)}
+.fi button{width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--sub)}
+.meal{padding:14px 14px 14px 16px;margin-bottom:12px}
+.mh{display:flex;align-items:center;gap:10px;min-height:44px}
+.mh i{width:12px;height:12px;border-radius:50%;background:var(--mc);box-shadow:0 0 0 4px color-mix(in srgb,var(--mc) 25%,transparent)}
+.mh b{font-size:20px;flex:1}
+.mh .ok{color:var(--good);font-size:15px;font-weight:700}
+.addb{min-height:44px;padding:0 16px;border-radius:999px;font-weight:700;color:var(--mc);background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.chips:empty{display:none}
+.chip{min-height:40px;padding:0 12px 0 14px;border-radius:999px;background:color-mix(in srgb,var(--mc) 16%,var(--glass2));font-size:16px;font-weight:600;box-shadow:inset 0 1px 0 var(--edge)}
+.chip span{color:var(--sub);margin-left:4px}
+.chip.dr{background:var(--mc);color:#fff}.chip.dr span{color:rgba(255,255,255,.8)}
+.meal .inp{margin-top:10px}
+.subm{min-height:52px;margin-top:14px;font-size:17px;background:linear-gradient(180deg,color-mix(in srgb,var(--mc) 80%,#fff),var(--mc));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 20px color-mix(in srgb,var(--mc) 35%,transparent)}
+.nudge{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:16px 18px;margin-top:16px;background:linear-gradient(135deg,rgba(255,179,0,.35),rgba(255,61,139,.3)),var(--glass)}
+.nudge[hidden]{display:none}
+.nudge b{width:100%;font-size:18px}.nudge span{flex:1}
+.nudge button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;color:#fff;background:#ff7a1a}
+.rem{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;margin-top:12px}
+.rem div{flex:1 1 100%}.rem b{display:block}.rem span{font-size:14px;color:var(--sub)}
+.rem input{font:inherit;font-size:17px;color:var(--ink);background:var(--glass2);border:0;border-radius:14px;padding:0 10px;min-height:46px;box-shadow:inset 0 1px 0 var(--edge)}
+.rem button{min-height:46px;padding:0 20px;border-radius:999px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3aa0ff,#0a6cff)}
+.rem .msg{width:100%;margin:0}
+.rem .msg:empty{display:none}
+.al{padding:14px 18px;border-top:1px solid var(--line)}
+.al:first-child{border-top:0}
+.alh{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.alh b{font-size:18px}
+.alh span{font-size:13px;font-weight:700;color:#fff;padding:4px 10px;border-radius:999px}
+.al p{margin:4px 0;font-size:15px}
+.al .exs{color:var(--sub);font-size:14px;margin-bottom:8px}
+.note{margin:0;padding:12px 18px 16px;font-size:13px;color:var(--sub);border-top:1px solid var(--line)}
+.sym{padding:8px 14px}
+.sr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.sr:first-child{border-top:0}
+.sr b{width:92px;font-size:17px}
+.sr div{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sr button{min-height:48px;border-radius:16px;background:var(--glass2);font-size:16px;font-weight:700;box-shadow:inset 0 1px 0 var(--edge);transition:background .2s,color .2s,transform .15s}
+.sr button:active{transform:scale(.95)}
+.sr button[aria-pressed=true]{color:#fff}
+.sr button.good[aria-pressed=true]{background:var(--good)}
+.sr button.ok[aria-pressed=true]{background:var(--ok)}
+.sr button.bad[aria-pressed=true]{background:var(--bad)}
+.tr{padding:14px 18px;border-top:1px solid var(--line)}
+.tr:first-child{border-top:0}
+.tr b{font-size:17px}
+.tr p{margin:2px 0 8px;font-size:14px;color:var(--sub)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb300,#ff4a5a)}
+</style>
+<section id="food" hidden>
+  <h1>Food</h1>
+  <div class="g dayb"><button id="prev" aria-label="Previous day">‹</button><span id="dayL">Today</span><button id="next" aria-label="Next day">›</button></div>
+  <div id="meals"></div>
+  <div class="g nudge" id="nudge" hidden><b>Evening check-in</b><span>How did you feel today?</span><button type="button" id="nudgeB">Rate now</button></div>
+  <h2 id="symH">How do you feel?</h2>
+  <div class="g sym" id="sym"></div>
+  <div class="g rem"><div><b>Nightly reminder</b><span>A notification to fill this out</span></div><input type="time" id="rTime" aria-label="Reminder time"><button type="button" id="rAdd">Set</button><p class="msg" id="rMsg"></p></div>
+  <h2>Foods to watch</h2>
+  <div class="g" id="trig"></div>
+  <h2>Possible allergies &amp; sensitivities</h2>
+  <div class="g" id="allergy"></div>
+</section>
+
+</main>
+
+<style>
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:4px;padding:6px;border-radius:999px;z-index:5}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;width:104px;padding:8px 0 6px;border-radius:999px;font-size:12px;font-weight:600;color:var(--sub)}
+.tabs svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-pressed=true]{color:var(--blue);background:var(--glass2);box-shadow:inset 0 1px 0 var(--edge)}
+.ov{position:fixed;inset:0;z-index:10;background:rgba(5,15,30,.28);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.ov[hidden]{display:none}
+.sheet{width:100%;max-width:560px;padding:22px 20px calc(env(safe-area-inset-bottom) + 18px);background:var(--glass2);animation:up .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 16px;font-size:22px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg label{display:block;font-size:14px;font-weight:600;color:var(--sub)}
+.fg .w{grid-column:1/-1}
+.fg input,.sheet textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:18px;color:var(--ink);background:var(--glass);border:0;border-radius:16px;padding:12px 14px;min-height:52px;box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--line)}
+.sheet textarea{min-height:120px;font-size:13px}
+.acts{display:flex;gap:10px;margin-top:18px}
+.acts button{flex:1;min-height:52px;border-radius:999px;font-weight:700;background:var(--glass);box-shadow:inset 0 1px 0 var(--edge)}
+.acts .pri{color:#fff;background:linear-gradient(180deg,#3aa0ff,#0a6cff)}
+.acts .del{color:var(--bad);flex:.6}
+.msg{font-size:14px;color:var(--sub);margin:10px 2px 0;min-height:20px}
+</style>
+<nav class="g tabs">
+  <button data-t="body" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 9a5 5 0 0 1 8 0M12 9l1.5-2"/></svg>Body</button>
+  <button data-t="food" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 4 0V3M17 3c-2 1-3 4-3 7h3v11"/></svg>Food</button>
+</nav>
+
+<div class="ov" id="mOv" hidden>
+  <form class="g sheet" id="mForm">
+    <h3 id="mT">Add measurement</h3>
+    <div class="fg">
+      <label class="w">Date<input type="date" id="mDate" required></label>
+      <label>Weight (lb)<input type="number" step="0.1" inputmode="decimal" id="mWeight"></label>
+      <label>Waist (in)<input type="number" step="0.1" inputmode="decimal" id="mWaist"></label>
+      <label>Chest (in)<input type="number" step="0.1" inputmode="decimal" id="mChest"></label>
+      <label>Neck (in)<input type="number" step="0.1" inputmode="decimal" id="mNeck"></label>
+    </div>
+    <div class="msg" id="mMsg"></div>
+    <div class="acts"><button type="button" class="del" id="mDel" hidden>Delete</button><button type="button" id="mCancel">Cancel</button><button class="pri">Save</button></div>
+  </form>
+</div>
+
+<div class="ov" id="bOv" hidden>
+  <div class="g sheet">
+    <h3>Back up or restore</h3>
+    <p class="sub" style="margin:0 0 6px;font-size:15px">Copy this text somewhere safe (Notes works). To restore, paste a backup here and tap Restore.</p>
+    <textarea id="bTxt" aria-label="Backup data"></textarea>
+    <div class="msg" id="bMsg"></div>
+    <div class="acts"><button type="button" id="bClose">Close</button><button type="button" id="bRes">Restore</button><button type="button" class="pri" id="bCopy">Copy</button></div>
+  </div>
+</div>
+
+<script>
+{
+const K='bodylog.v1';
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.body)||typeof S.food!=='object')S={body:[],food:{}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=(k,o={month:'short',day:'numeric'})=>parse(k).toLocaleDateString(undefined,o);
+const n1=v=>(Math.round(v*10)/10).toLocaleString(undefined,{maximumFractionDigits:1});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- tabs ---------- */
+const tabs=[...document.querySelectorAll('.tabs button')];
+function tab(t){
+  tabs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  $('body').hidden=t!=='body';$('food').hidden=t!=='food';
+  try{localStorage.setItem(K+'.tab',t)}catch(e){}
+  if(t==='body')draw();
+  window.scrollTo(0,0);
+}
+tabs.forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+/* ---------- body ---------- */
+const M=[{k:'weight',n:'Weight',u:'lb',c:'#0a84ff'},{k:'waist',n:'Waist',u:'in',c:'#ff7a1a'},{k:'chest',n:'Chest',u:'in',c:'#ff3d8b'},{k:'neck',n:'Neck',u:'in',c:'#00b3a4'}];
+let metric='weight',editId=null;
+const sorted=()=>[...S.body].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const series=k=>sorted().filter(r=>typeof r[k]==='number');
+
+$('mseg').innerHTML=M.map(m=>`<button data-k="${m.k}" aria-pressed="${m.k===metric}">${m.n}</button>`).join('');
+$('mseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;metric=b.dataset.k;[...$('mseg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
+
+function renderBody(){
+  const w=series('weight');
+  if(w.length){
+    const last=w[w.length-1];
+    $('bw').innerHTML=n1(last.weight)+'<small>lb</small>';
+    if(w.length>1){
+      const first=w[0],d=last.weight-first.weight;
+      const el=$('bwd');el.textContent=(d>0?'+':d<0?'−':'')+n1(Math.abs(d))+' lb since '+fmtD(first.date);
+      el.style.color=d<=0?'var(--good)':'#ff7a1a';
+    }else{$('bwd').textContent='Logged '+fmtD(last.date);$('bwd').style.color='var(--sub)'}
+  }else{$('bw').textContent='—';$('bwd').textContent='Add your first measurement below';$('bwd').style.color='var(--sub)'}
+  $('trio').innerHTML=M.slice(1).map(m=>{const s=series(m.k);const v=s.length?n1(s[s.length-1][m.k])+'″':'—';return `<div><span>${m.n}</span><b>${v}</b></div>`}).join('');
+  const rows=sorted().reverse();
+  $('hist').innerHTML=rows.length?rows.map(r=>`<button class="row" data-id="${esc(r.id)}"><span class="d">${esc(fmtD(r.date,{month:'short',day:'numeric',year:'numeric'}))}</span><span class="v">${M.map(m=>typeof r[m.k]==='number'?m.n+' '+n1(r[m.k]):'').filter(Boolean).join(' · ')}</span></button>`).join(''):'<div class="empty">No measurements yet. Tap “Add measurement” — you can pick any past date too.</div>';
+  draw();
+}
+$('hist').onclick=e=>{const b=e.target.closest('.row');if(b)openM(S.body.find(r=>r.id===b.dataset.id))};
+
+const svg=$('ch');
+function draw(){
+  const W=svg.clientWidth;if(!W)return;
+  const H=220,m=M.find(x=>x.k===metric),s=series(metric);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!s.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">No ${m.n.toLowerCase()} entries yet</text>`;return}
+  const L=40,R=W-14,T=22,B=H-28;
+  const ts=s.map(r=>parse(r.date).getTime()),vs=s.map(r=>r[metric]);
+  let t0=Math.min(...ts),t1=Math.max(...ts);if(t0===t1){t0-=864e5;t1+=864e5}
+  let v0=Math.min(...vs),v1=Math.max(...vs);const p=Math.max((v1-v0)*.2,1);v0-=p;v1+=p;
+  const x=t=>L+(t-t0)/(t1-t0)*(R-L),y=v=>B-(v-v0)/(v1-v0)*(B-T);
+  const pts=s.map((r,i)=>[x(ts[i]),y(vs[i])]);
+  const line=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const area=line+` L${pts[pts.length-1][0].toFixed(1)} ${B} L${pts[0][0].toFixed(1)} ${B} Z`;
+  const grid=[0,.5,1].map(f=>{const v=v0+(v1-v0)*f;return `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".08"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${n1(v)}</text>`}).join('');
+  const lp=pts[pts.length-1],lv=vs[vs.length-1];
+  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m.c}" stop-opacity=".38"/><stop offset="1" stop-color="${m.c}" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="${m.c}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="#fff" stroke="${m.c}" stroke-width="2.5"/>`).join('')}<text x="${R}" y="8" text-anchor="end" style="fill:${m.c};font-weight:700;font-size:14px">${n1(lv)} ${m.u}</text><text x="${L}" y="${H-6}">${esc(fmtD(s[0].date))}</text>${s.length>1?`<text x="${R}" y="${H-6}" text-anchor="end">${esc(fmtD(s[s.length-1].date))}</text>`:''}`;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+const fields=['Weight','Waist','Chest','Neck'];
+function openM(r){
+  editId=r?r.id:null;
+  $('mT').textContent=r?'Edit measurement':'Add measurement';
+  $('mDel').hidden=!r;$('mMsg').textContent='';
+  $('mDate').value=r?r.date:key(new Date());
+  fields.forEach(f=>$('m'+f).value=r&&typeof r[f.toLowerCase()]==='number'?r[f.toLowerCase()]:'');
+  $('mOv').hidden=false;
+}
+const closeM=()=>{$('mOv').hidden=true};
+$('addM').onclick=()=>openM(null);
+$('mCancel').onclick=closeM;
+$('mOv').onclick=e=>{if(e.target===$('mOv'))closeM()};
+$('mDel').onclick=()=>{
+  if($('mDel').dataset.c!=='1'){$('mDel').dataset.c='1';$('mDel').textContent='Sure?';setTimeout(()=>{$('mDel').dataset.c='';$('mDel').textContent='Delete'},2500);return}
+  S.body=S.body.filter(r=>r.id!==editId);save();closeM();renderBody();
+};
+$('mForm').onsubmit=e=>{
+  e.preventDefault();
+  const r={id:editId||uid(),date:$('mDate').value};
+  let any=false;
+  fields.forEach(f=>{const v=parseFloat($('m'+f).value);if(!isNaN(v)&&v>0){r[f.toLowerCase()]=v;any=true}});
+  if(!r.date){$('mMsg').textContent='Pick a date.';return}
+  if(!any){$('mMsg').textContent='Enter at least one measurement.';return}
+  S.body=S.body.filter(x=>x.id!==r.id);S.body.push(r);save();closeM();renderBody();
+};
+
+/* ---------- food ---------- */
+const COMMON=["Coffee", "Black coffee", "Coffee with cream", "Coffee with cream and sugar", "Decaf coffee", "Iced coffee", "Cold brew", "Nitro cold brew", "Espresso", "Double espresso", "Americano", "Iced Americano", "Latte", "Iced latte", "Vanilla latte", "Caramel latte", "Hazelnut latte", "Pumpkin spice latte", "Oat milk latte", "Cappuccino", "Flat white", "Macchiato", "Caramel macchiato", "Iced caramel macchiato", "Mocha", "White chocolate mocha", "Peppermint mocha", "Cortado", "Frappuccino", "Caramel Frappuccino", "Mocha Frappuccino", "Affogato", "Irish coffee", "Coffee creamer", "Hazelnut creamer", "French vanilla creamer", "Half and half", "Tea", "Black tea", "Green tea", "Iced tea", "Sweet tea", "Unsweetened iced tea", "Earl Grey tea", "English breakfast tea", "Chamomile tea", "Peppermint tea", "Herbal tea", "Ginger tea", "Jasmine tea", "Oolong tea", "White tea", "Matcha", "Matcha latte", "Chai tea", "Chai latte", "Dirty chai", "London Fog", "Lemon tea", "Arnold Palmer", "Bubble tea", "Boba milk tea", "Thai iced tea", "Kombucha", "Yerba mate", "Hot chocolate", "Hot cocoa", "Golden milk", "Water", "Sparkling water", "LaCroix", "Bubly", "Topo Chico", "Perrier", "San Pellegrino", "Mineral water", "Coconut water", "Lemon water", "Flavored water", "Vitaminwater", "Smartwater", "Liquid IV", "Electrolyte drink", "Gatorade", "Gatorade Zero", "Powerade", "BodyArmor", "Pedialyte", "Orange juice", "Apple juice", "Grape juice", "Cranberry juice", "Pineapple juice", "Grapefruit juice", "Tomato juice", "V8", "Lemonade", "Pink lemonade", "Strawberry lemonade", "Limeade", "Fruit punch", "Hawaiian Punch", "Capri Sun", "Green juice", "Carrot juice", "Celery juice", "Prune juice", "Tart cherry juice", "Apple cider", "Hot apple cider", "Soda", "Diet soda", "Coke", "Coca-Cola", "Diet Coke", "Coke Zero", "Cherry Coke", "Vanilla Coke", "Pepsi", "Diet Pepsi", "Pepsi Zero Sugar", "Dr Pepper", "Diet Dr Pepper", "Mountain Dew", "Diet Mountain Dew", "Code Red", "Sprite", "Sprite Zero", "7UP", "Fanta", "Orange Fanta", "Root beer", "A&W Root Beer", "Barq's", "Mug Root Beer", "Cream soda", "Ginger ale", "Canada Dry", "Ginger beer", "Tonic water", "Club soda", "Sunkist", "Squirt", "Fresca", "Big Red", "Olipop", "Poppi", "Zevia", "Energy drink", "Red Bull", "Sugar-free Red Bull", "Monster", "Monster Zero Ultra", "Rockstar", "Bang", "Celsius", "Reign", "Ghost energy", "C4 energy", "Alani Nu", "5-hour Energy", "Prime", "Prime Hydration", "Starbucks Refresher", "Mango Dragonfruit Refresher", "Pink Drink", "Milk", "Whole milk", "2% milk", "1% milk", "Skim milk", "Chocolate milk", "Strawberry milk", "Lactose-free milk", "Fairlife milk", "Almond milk", "Oat milk", "Soy milk", "Coconut milk", "Cashew milk", "Rice milk", "Buttermilk", "Eggnog", "Kefir", "Protein shake", "Premier Protein shake", "Fairlife Core Power", "Muscle Milk", "Ensure", "Boost", "Slim-Fast", "Whey protein", "Smoothie", "Fruit smoothie", "Strawberry banana smoothie", "Green smoothie", "Berry smoothie", "Acai bowl", "Smoothie bowl", "Milkshake", "Chocolate milkshake", "Vanilla milkshake", "Strawberry milkshake", "Oreo milkshake", "Malt", "Root beer float", "Frosty", "Wendy's Frosty", "Shamrock Shake", "Beer", "Light beer", "IPA", "Hazy IPA", "Lager", "Pilsner", "Stout", "Guinness", "Porter", "Pale ale", "Amber ale", "Wheat beer", "Hefeweizen", "Sour beer", "Craft beer", "Non-alcoholic beer", "Bud Light", "Budweiser", "Coors Light", "Coors Banquet", "Miller Lite", "Michelob Ultra", "Corona", "Corona Light", "Modelo", "Pacifico", "Dos Equis", "Heineken", "Stella Artois", "Blue Moon", "Sam Adams", "Pabst Blue Ribbon", "Busch Light", "Natural Light", "Yuengling", "Sierra Nevada", "Hard seltzer", "White Claw", "Truly", "High Noon", "Hard cider", "Hard kombucha", "Twisted Tea", "Wine", "Red wine", "White wine", "Rosé", "Champagne", "Prosecco", "Sparkling wine", "Cabernet Sauvignon", "Merlot", "Pinot Noir", "Zinfandel", "Malbec", "Syrah", "Chardonnay", "Sauvignon Blanc", "Pinot Grigio", "Riesling", "Moscato", "Sangria", "Port", "Sake", "Cocktail", "Margarita", "Mojito", "Martini", "Old Fashioned", "Manhattan", "Moscow Mule", "Bloody Mary", "Mimosa", "Bellini", "Piña colada", "Daiquiri", "Cosmopolitan", "Long Island Iced Tea", "Gin and tonic", "Vodka soda", "Vodka tonic", "Rum and Coke", "Whiskey", "Bourbon", "Scotch", "Tequila", "Vodka", "Gin", "Rum", "Whiskey sour", "Paloma", "Negroni", "Aperol spritz", "Espresso martini", "Mai Tai", "Tom Collins", "Irish cream", "Baileys", "Kahlúa", "Hot toddy", "Mocktail", "Eggs", "Scrambled eggs", "Fried eggs", "Over easy eggs", "Sunny side up eggs", "Poached eggs", "Hard boiled eggs", "Soft boiled eggs", "Deviled eggs", "Egg whites", "Omelet", "Cheese omelet", "Western omelet", "Veggie omelet", "Denver omelet", "Frittata", "Quiche", "Egg sandwich", "Egg McMuffin", "Sausage McMuffin", "Breakfast sandwich", "Breakfast burrito", "Breakfast tacos", "Huevos rancheros", "Eggs Benedict", "Shakshuka", "Bacon", "Turkey bacon", "Canadian bacon", "Sausage", "Sausage links", "Sausage patty", "Breakfast sausage", "Turkey sausage", "Ham", "Hash browns", "Home fries", "Breakfast potatoes", "Tater tots", "Pancakes", "Blueberry pancakes", "Chocolate chip pancakes", "Buttermilk pancakes", "Protein pancakes", "Waffles", "Belgian waffle", "Eggo waffles", "Chicken and waffles", "French toast", "Crepes", "Toast", "Buttered toast", "Avocado toast", "Cinnamon toast", "Bagel", "Bagel with cream cheese", "Everything bagel", "Plain bagel", "Lox and bagel", "English muffin", "Biscuit", "Biscuits and gravy", "Sausage gravy", "Croissant", "Chocolate croissant", "Danish", "Cinnamon roll", "Sticky bun", "Scone", "Coffee cake", "Banana bread", "Zucchini bread", "Pop-Tarts", "Toaster Strudel", "Oatmeal", "Instant oatmeal", "Overnight oats", "Steel cut oats", "Cream of Wheat", "Grits", "Cheese grits", "Porridge", "Granola", "Muesli", "Cereal", "Cheerios", "Honey Nut Cheerios", "Frosted Flakes", "Corn Flakes", "Raisin Bran", "Special K", "Rice Krispies", "Froot Loops", "Lucky Charms", "Cinnamon Toast Crunch", "Cap'n Crunch", "Cocoa Puffs", "Fruity Pebbles", "Cocoa Pebbles", "Frosted Mini-Wheats", "Shredded Wheat", "Life cereal", "Kix", "Chex", "Corn Chex", "Rice Chex", "Wheaties", "Grape-Nuts", "Honey Bunches of Oats", "Golden Grahams", "Trix", "Apple Jacks", "Reese's Puffs", "Kashi", "Fiber One", "Bran flakes", "Yogurt", "Greek yogurt", "Vanilla yogurt", "Strawberry yogurt", "Plain yogurt", "Yogurt parfait", "Chobani", "Oikos", "Yoplait", "Activia", "Siggi's", "Dannon", "Skyr", "Cottage cheese", "Bread", "White bread", "Wheat bread", "Whole wheat bread", "Whole grain bread", "Multigrain bread", "Sourdough", "Rye bread", "Pumpernickel", "Dave's Killer Bread", "Ezekiel bread", "Gluten-free bread", "French bread", "Baguette", "Ciabatta", "Focaccia", "Brioche", "Challah", "Garlic bread", "Garlic knots", "Breadsticks", "Dinner roll", "Hawaiian rolls", "Hamburger bun", "Hot dog bun", "Pita", "Naan", "Flatbread", "Tortilla", "Flour tortilla", "Corn tortilla", "Wrap", "Lavash", "Cornbread", "Muffin", "Blueberry muffin", "Bran muffin", "Corn muffin", "Pretzel", "Soft pretzel", "Rice", "White rice", "Brown rice", "Jasmine rice", "Basmati rice", "Wild rice", "Fried rice", "Spanish rice", "Mexican rice", "Cilantro lime rice", "Rice pilaf", "Sticky rice", "Risotto", "Quinoa", "Couscous", "Bulgur", "Farro", "Barley", "Polenta", "Pasta", "Spaghetti", "Penne", "Macaroni", "Fettuccine", "Linguine", "Rigatoni", "Rotini", "Bow tie pasta", "Angel hair pasta", "Ravioli", "Tortellini", "Gnocchi", "Lasagna", "Egg noodles", "Rice noodles", "Ramen noodles", "Udon", "Soba", "Lo mein", "Chow mein", "Instant ramen", "Cup Noodles", "Zucchini noodles", "Fruit", "Fruit salad", "Fruit cup", "Apple", "Green apple", "Honeycrisp apple", "Applesauce", "Banana", "Orange", "Mandarin orange", "Clementine", "Cutie", "Tangerine", "Grapefruit", "Lemon", "Lime", "Grapes", "Red grapes", "Green grapes", "Strawberries", "Blueberries", "Raspberries", "Blackberries", "Mixed berries", "Cranberries", "Dried cranberries", "Craisins", "Cherries", "Pineapple", "Mango", "Papaya", "Kiwi", "Watermelon", "Cantaloupe", "Honeydew", "Melon", "Peach", "Nectarine", "Plum", "Apricot", "Pear", "Pomegranate", "Fig", "Dates", "Raisins", "Prunes", "Dried fruit", "Dried mango", "Coconut", "Passion fruit", "Dragon fruit", "Guava", "Lychee", "Persimmon", "Star fruit", "Plantains", "Fried plantains", "Avocado", "Olives", "Black olives", "Green olives", "Kalamata olives", "Vegetables", "Mixed vegetables", "Steamed vegetables", "Roasted vegetables", "Grilled vegetables", "Salad", "Side salad", "Green salad", "Garden salad", "House salad", "Caesar salad", "Chicken Caesar salad", "Cobb salad", "Greek salad", "Chef salad", "Wedge salad", "Taco salad", "Spinach salad", "Kale salad", "Pasta salad", "Potato salad", "Macaroni salad", "Coleslaw", "Egg salad", "Chicken salad", "Tuna salad", "Caprese salad", "Cucumber salad", "Lettuce", "Romaine", "Iceberg lettuce", "Spinach", "Kale", "Arugula", "Mixed greens", "Cabbage", "Red cabbage", "Brussels sprouts", "Broccoli", "Broccolini", "Cauliflower", "Cauliflower rice", "Carrots", "Baby carrots", "Celery", "Cucumber", "Pickles", "Dill pickles", "Tomato", "Cherry tomatoes", "Bell pepper", "Red bell pepper", "Green bell pepper", "Jalapeño", "Onion", "Red onion", "Green onions", "Fried onions", "Onion rings", "Garlic", "Mushrooms", "Portobello mushroom", "Sautéed mushrooms", "Zucchini", "Yellow squash", "Butternut squash", "Spaghetti squash", "Acorn squash", "Pumpkin", "Eggplant", "Asparagus", "Green beans", "Green bean casserole", "Peas", "Snap peas", "Snow peas", "Edamame", "Corn", "Corn on the cob", "Creamed corn", "Beets", "Radishes", "Turnips", "Parsnips", "Artichoke", "Artichoke hearts", "Okra", "Fried okra", "Collard greens", "Bok choy", "Leeks", "Sauerkraut", "Kimchi", "Bean sprouts", "Water chestnuts", "Sweet potato", "Sweet potato fries", "Yams", "Candied yams", "Potatoes", "Baked potato", "Loaded baked potato", "Mashed potatoes", "Roasted potatoes", "Red potatoes", "Scalloped potatoes", "Au gratin potatoes", "Potato wedges", "French fries", "Curly fries", "Waffle fries", "Steak fries", "Cheese fries", "Chili cheese fries", "Loaded fries", "Poutine", "Beans", "Black beans", "Pinto beans", "Kidney beans", "Refried beans", "Baked beans", "Chickpeas", "Garbanzo beans", "Lentils", "Lentil soup", "Split pea soup", "Navy beans", "White beans", "Red beans and rice", "Hummus", "Falafel", "Tofu", "Fried tofu", "Tempeh", "Seitan", "Veggie burger", "Beyond Burger", "Impossible Burger", "Black bean burger", "Chicken", "Chicken breast", "Grilled chicken", "Baked chicken", "Roast chicken", "Rotisserie chicken", "Fried chicken", "Chicken thighs", "Chicken legs", "Chicken drumsticks", "Chicken wings", "Buffalo wings", "Boneless wings", "Chicken tenders", "Chicken strips", "Chicken nuggets", "Popcorn chicken", "Chicken fingers", "Chicken sandwich", "Grilled chicken sandwich", "Spicy chicken sandwich", "Chicken wrap", "Chicken pot pie", "Chicken parmesan", "Chicken Alfredo", "Chicken marsala", "Chicken piccata", "Chicken teriyaki", "Teriyaki chicken", "Orange chicken", "General Tso's chicken", "Sesame chicken", "Kung Pao chicken", "Sweet and sour chicken", "Lemon chicken", "BBQ chicken", "Chicken fajitas", "Chicken enchiladas", "Chicken quesadilla", "Chicken tacos", "Chicken burrito", "Chicken tikka masala", "Butter chicken", "Chicken curry", "Chicken stir fry", "Chicken and rice", "Chicken and dumplings", "Chicken fried rice", "Chicken noodle soup", "Chicken tortilla soup", "Chicken salad sandwich", "Chicken shawarma", "Chicken gyro", "Chicken souvlaki", "Chicken kabob", "Chicken sausage", "Turkey", "Roast turkey", "Turkey breast", "Ground turkey", "Turkey burger", "Turkey sandwich", "Turkey club", "Deli turkey", "Turkey meatballs", "Turkey chili", "Duck", "Cornish hen", "Beef", "Steak", "Ribeye", "Sirloin", "New York strip", "Filet mignon", "T-bone steak", "Flank steak", "Skirt steak", "Tri-tip", "Prime rib", "Pot roast", "Roast beef", "Roast beef sandwich", "Beef brisket", "Brisket", "Corned beef", "Pastrami", "Beef stew", "Beef stroganoff", "Beef and broccoli", "Mongolian beef", "Pepper steak", "Beef jerky", "Beef tacos", "Ground beef", "Meatballs", "Spaghetti and meatballs", "Swedish meatballs", "Meatloaf", "Salisbury steak", "Sloppy Joe", "Philly cheesesteak", "Cheesesteak", "Steak and eggs", "Steak fajitas", "Carne asada", "Short ribs", "Korean BBQ", "Bulgogi", "Galbi", "Beef pho", "Hamburger", "Cheeseburger", "Double cheeseburger", "Bacon cheeseburger", "Mushroom Swiss burger", "Smash burger", "Sliders", "Patty melt", "Pork", "Pork chop", "Pork tenderloin", "Pork loin", "Pulled pork", "Pulled pork sandwich", "Carnitas", "Al pastor", "BBQ ribs", "Baby back ribs", "Spare ribs", "Ham steak", "Honey ham", "Spiral ham", "Deli ham", "Ham and cheese sandwich", "Prosciutto", "Salami", "Pepperoni", "Bologna", "Hot dog", "Chili dog", "Corn dog", "Bratwurst", "Kielbasa", "Polish sausage", "Italian sausage", "Andouille sausage", "Chorizo", "Lamb", "Lamb chops", "Rack of lamb", "Gyro", "Lamb gyro", "Venison", "Bison", "Elk", "Spam", "Vienna sausages", "Liver", "Chicken liver", "Fish", "Fried fish", "Fish and chips", "Fish sandwich", "Filet-O-Fish", "Fish sticks", "Fish tacos", "Salmon", "Grilled salmon", "Baked salmon", "Smoked salmon", "Lox", "Salmon burger", "Tuna", "Canned tuna", "Tuna sandwich", "Tuna melt", "Ahi tuna", "Seared ahi", "Poke bowl", "Tilapia", "Cod", "Halibut", "Mahi mahi", "Trout", "Catfish", "Fried catfish", "Swordfish", "Sea bass", "Snapper", "Sardines", "Anchovies", "Herring", "Shrimp", "Fried shrimp", "Grilled shrimp", "Shrimp cocktail", "Shrimp scampi", "Coconut shrimp", "Popcorn shrimp", "Shrimp tacos", "Shrimp fried rice", "Shrimp and grits", "Crab", "Crab legs", "Crab cakes", "Imitation crab", "Lobster", "Lobster roll", "Scallops", "Clams", "Clam chowder", "New England clam chowder", "Mussels", "Oysters", "Calamari", "Fried calamari", "Octopus", "Ceviche", "Sushi", "Sushi roll", "California roll", "Spicy tuna roll", "Salmon roll", "Philadelphia roll", "Dragon roll", "Rainbow roll", "Shrimp tempura roll", "Sashimi", "Nigiri", "Sandwich", "Sub sandwich", "Hoagie", "Italian sub", "Meatball sub", "Club sandwich", "BLT", "Grilled cheese", "Grilled cheese and tomato soup", "Peanut butter sandwich", "PB&J", "Peanut butter and jelly", "Ham sandwich", "Bologna sandwich", "Egg salad sandwich", "Reuben", "Cuban sandwich", "Panini", "Caprese sandwich", "French dip", "Monte Cristo", "Banh mi", "Po' boy", "Muffuletta", "Veggie wrap", "Chicken Caesar wrap", "Lettuce wrap", "Pita sandwich", "Croissant sandwich", "Bagel sandwich", "Open-faced sandwich", "Lunchables", "Hot pocket", "Tacos", "Street tacos", "Hard shell tacos", "Soft tacos", "Carnitas tacos", "Birria tacos", "Taco Tuesday", "Burrito", "Bean and cheese burrito", "Beef burrito", "Burrito bowl", "California burrito", "Chimichanga", "Enchiladas", "Cheese enchiladas", "Quesadilla", "Cheese quesadilla", "Nachos", "Loaded nachos", "Fajitas", "Tamales", "Tostada", "Taquitos", "Flautas", "Chilaquiles", "Chile relleno", "Mole", "Pozole", "Menudo", "Elote", "Mexican street corn", "Churros", "Tres leches cake", "Flan", "Sopapillas", "Queso", "Queso dip", "Salsa", "Pico de gallo", "Guacamole", "Chips and salsa", "Chips and queso", "Tortilla chips", "Sour cream", "Pizza", "Cheese pizza", "Pepperoni pizza", "Sausage pizza", "Supreme pizza", "Meat lovers pizza", "Hawaiian pizza", "Margherita pizza", "BBQ chicken pizza", "Buffalo chicken pizza", "Veggie pizza", "White pizza", "Deep dish pizza", "Thin crust pizza", "Frozen pizza", "Pizza rolls", "Bagel bites", "French bread pizza", "Calzone", "Stromboli", "Spaghetti with meat sauce", "Spaghetti Bolognese", "Fettuccine Alfredo", "Alfredo", "Carbonara", "Pasta primavera", "Penne alla vodka", "Baked ziti", "Stuffed shells", "Manicotti", "Eggplant parmesan", "Chicken parm", "Veal parmesan", "Shrimp Alfredo", "Mac and cheese", "Kraft mac and cheese", "Baked mac and cheese", "Pesto pasta", "Pasta with marinara", "Minestrone", "Italian wedding soup", "Bruschetta", "Antipasto", "Caprese", "Tiramisu", "Cannoli", "Gelato", "Panna cotta", "Chinese food", "Chinese takeout", "Egg rolls", "Spring rolls", "Crab rangoon", "Potstickers", "Dumplings", "Wontons", "Wonton soup", "Egg drop soup", "Hot and sour soup", "Sweet and sour pork", "Mapo tofu", "Dim sum", "Bao buns", "Peking duck", "Panda Express", "Japanese food", "Teriyaki", "Chicken teriyaki bowl", "Hibachi", "Hibachi chicken", "Hibachi steak", "Tempura", "Shrimp tempura", "Katsu", "Chicken katsu", "Tonkatsu", "Ramen", "Tonkotsu ramen", "Miso ramen", "Miso soup", "Udon soup", "Yakisoba", "Gyoza", "Onigiri", "Bento box", "Donburi", "Korean food", "Bibimbap", "Japchae", "Korean fried chicken", "Tteokbokki", "Kimchi fried rice", "Thai food", "Pad Thai", "Pad see ew", "Drunken noodles", "Green curry", "Red curry", "Yellow curry", "Massaman curry", "Panang curry", "Tom yum soup", "Tom kha soup", "Thai basil chicken", "Larb", "Mango sticky rice", "Vietnamese food", "Pho", "Chicken pho", "Vermicelli bowl", "Fresh spring rolls", "Indian food", "Curry", "Tikka masala", "Chicken korma", "Vindaloo", "Saag paneer", "Palak paneer", "Paneer", "Chana masala", "Dal", "Biryani", "Tandoori chicken", "Samosa", "Pakora", "Garlic naan", "Raita", "Mango lassi", "Filipino food", "Lumpia", "Chicken adobo", "Pancit", "Hawaiian food", "Spam musubi", "Loco moco", "Kalua pork", "Plate lunch", "Poke", "Mediterranean food", "Shawarma", "Kebab", "Hummus and pita", "Baba ganoush", "Tabbouleh", "Tzatziki", "Spanakopita", "Dolmas", "Moussaka", "Souvlaki", "Feta", "Paella", "Empanadas", "Pierogies", "Schnitzel", "Shepherd's pie", "Cottage pie", "Bangers and mash", "Pot pie", "Jambalaya", "Gumbo", "Étouffée", "Crawfish", "Cajun food", "Southern food", "Fried green tomatoes", "Hush puppies", "Biscuits", "Chicken fried steak", "Country fried steak", "BBQ", "Barbecue", "Smoked brisket", "Burnt ends", "Smoked sausage", "BBQ plate", "Soul food", "Casserole", "Tuna casserole", "Tater tot casserole", "Chicken casserole", "Breakfast casserole", "Hamburger Helper", "Hotdish", "Stuffing", "Thanksgiving dinner", "Cranberry sauce", "Gravy", "Turkey and stuffing", "Ham dinner", "Christmas cookies", "Soup", "Tomato soup", "Cream of tomato", "Vegetable soup", "Beef barley soup", "Corn chowder", "Potato soup", "Baked potato soup", "Broccoli cheddar soup", "French onion soup", "Black bean soup", "Butternut squash soup", "Mushroom soup", "Cream of mushroom soup", "Chili", "Beef chili", "White chicken chili", "Chili with beans", "Chili con carne", "Bone broth", "Chicken broth", "Matzo ball soup", "Stew", "Campbell's soup", "Progresso soup", "Fast food", "McDonald's", "Big Mac", "Quarter Pounder", "Quarter Pounder with Cheese", "McDouble", "McChicken", "McNuggets", "Chicken McNuggets", "McDonald's fries", "McFlurry", "Hash brown", "Hotcakes", "Sausage biscuit", "Burger King", "Whopper", "Whopper Jr", "Chicken fries", "Wendy's", "Dave's Single", "Baconator", "Junior Bacon Cheeseburger", "Wendy's chili", "Chick-fil-A", "Chick-fil-A sandwich", "Spicy Chick-fil-A sandwich", "Chick-fil-A nuggets", "Chick-fil-A sauce", "Polynesian sauce", "Chick-fil-A lemonade", "Taco Bell", "Crunchwrap Supreme", "Chalupa", "Doritos Locos Taco", "Cheesy Gordita Crunch", "Mexican Pizza", "Quesarito", "Cinnamon twists", "Baja Blast", "Chipotle", "Chipotle bowl", "Chipotle burrito", "Subway", "Footlong", "6-inch sub", "Jersey Mike's", "Firehouse Subs", "Jimmy John's", "Panera", "Panera bread bowl", "Mac and cheese Panera", "In-N-Out", "Double-Double", "Animal style fries", "Five Guys", "Five Guys burger", "Five Guys fries", "Shake Shack", "ShackBurger", "Whataburger", "Culver's", "ButterBurger", "Sonic", "Sonic Blast", "Cherry limeade", "Arby's", "Arby's roast beef", "KFC", "KFC bucket", "Popeyes", "Popeyes chicken sandwich", "Popeyes biscuit", "Raising Cane's", "Cane's chicken fingers", "Cane's sauce", "Wingstop", "Buffalo Wild Wings", "Zaxby's", "Bojangles", "Church's Chicken", "Jack in the Box", "Jumbo Jack", "Jack in the Box tacos", "Carl's Jr", "Hardee's", "Del Taco", "El Pollo Loco", "Qdoba", "Moe's", "Panda Express orange chicken", "Chow mein Panda", "Domino's", "Pizza Hut", "Papa John's", "Little Caesars", "Hot-N-Ready", "Costco hot dog", "Costco pizza", "Dairy Queen", "Blizzard", "Dutch Bros", "Dutch Bros Rebel", "Starbucks", "Dunkin'", "Dunkin' donuts", "Munchkins", "Krispy Kreme", "Tim Hortons", "Cinnabon", "Auntie Anne's", "Wienerschnitzel", "Nathan's hot dog", "Denny's", "Grand Slam", "IHOP", "IHOP pancakes", "Waffle House", "Cracker Barrel", "Olive Garden", "Olive Garden breadsticks", "Applebee's", "Chili's", "Red Robin", "Outback Steakhouse", "Bloomin' Onion", "Texas Roadhouse", "Texas Roadhouse rolls", "Red Lobster", "Cheddar Bay Biscuits", "Cheesecake Factory", "P.F. Chang's", "Noodles & Company", "Sweetgreen", "Cava", "Potbelly", "Qdoba bowl", "Chips", "Potato chips", "Lay's", "Lay's Classic", "Sour cream and onion chips", "BBQ chips", "Salt and vinegar chips", "Kettle chips", "Ruffles", "Pringles", "Doritos", "Cool Ranch Doritos", "Nacho Cheese Doritos", "Cheetos", "Flamin' Hot Cheetos", "Takis", "Fritos", "Tostitos", "Funyuns", "Sun Chips", "Cheez-Its", "Goldfish crackers", "Ritz crackers", "Triscuits", "Wheat Thins", "Saltines", "Graham crackers", "Crackers", "Cheese and crackers", "Popcorn", "Microwave popcorn", "Kettle corn", "Caramel corn", "Smartfood popcorn", "Pretzels", "Pretzel crisps", "Chex Mix", "Gardetto's", "Pork rinds", "Veggie straws", "Rice cakes", "Rice crackers", "Seaweed snacks", "Trail mix", "Nuts", "Mixed nuts", "Almonds", "Peanuts", "Honey roasted peanuts", "Cashews", "Walnuts", "Pecans", "Pistachios", "Macadamia nuts", "Brazil nuts", "Hazelnuts", "Sunflower seeds", "Pumpkin seeds", "Chia seeds", "Flax seeds", "Peanut butter", "Almond butter", "Nutella", "Peanut butter crackers", "Celery and peanut butter", "Apple and peanut butter", "Ants on a log", "Granola bar", "Nature Valley bar", "Clif Bar", "Kind bar", "RXBAR", "Larabar", "Quest bar", "Protein bar", "Nutri-Grain bar", "Rice Krispies Treat", "Fig Newtons", "Fruit snacks", "Gushers", "Fruit by the Foot", "Fruit Roll-Ups", "Applesauce pouch", "String cheese", "Cheese stick", "Babybel", "Cheese cubes", "Turkey jerky", "Meat stick", "Slim Jim", "Hard boiled egg", "Veggies and dip", "Veggies and ranch", "Carrots and hummus", "Chips and dip", "French onion dip", "Spinach artichoke dip", "Buffalo chicken dip", "Seven layer dip", "Mozzarella sticks", "Jalapeño poppers", "Potato skins", "Pigs in a blanket", "Pretzel bites", "Charcuterie", "Cheese", "Cheddar cheese", "Sharp cheddar", "American cheese", "Swiss cheese", "Provolone", "Mozzarella", "Fresh mozzarella", "Parmesan", "Pepper jack", "Monterey Jack", "Colby Jack", "Gouda", "Brie", "Camembert", "Blue cheese", "Gorgonzola", "Feta cheese", "Goat cheese", "Ricotta", "Cream cheese", "Muenster", "Havarti", "Manchego", "Halloumi", "Shredded cheese", "Cheese slice", "Velveeta", "Cheese Whiz", "Butter", "Margarine", "Whipped cream", "Heavy cream", "Ice cream", "Frozen yogurt", "Sherbet", "Sorbet", "Dessert", "Vanilla ice cream", "Chocolate ice cream", "Strawberry ice cream", "Mint chocolate chip ice cream", "Cookie dough ice cream", "Rocky road ice cream", "Ben & Jerry's", "Häagen-Dazs", "Tillamook ice cream", "Ice cream sandwich", "Ice cream cone", "Drumstick", "Klondike bar", "Popsicle", "Fudgesicle", "Snow cone", "Shaved ice", "Sundae", "Hot fudge sundae", "Banana split", "Brownie", "Brownie sundae", "Cookies", "Chocolate chip cookies", "Oatmeal raisin cookies", "Sugar cookies", "Peanut butter cookies", "Snickerdoodles", "Shortbread", "Oreos", "Double Stuf Oreos", "Chips Ahoy", "Nutter Butter", "Girl Scout cookies", "Thin Mints", "Samoas", "Tagalongs", "Animal crackers", "Vanilla wafers", "Biscotti", "Macarons", "Cake", "Chocolate cake", "Birthday cake", "Vanilla cake", "Carrot cake", "Red velvet cake", "Cheesecake", "Pound cake", "Angel food cake", "Lava cake", "Bundt cake", "Cupcake", "Cupcakes", "Funnel cake", "Pie", "Apple pie", "Pumpkin pie", "Pecan pie", "Cherry pie", "Key lime pie", "Banana cream pie", "Chocolate cream pie", "Lemon meringue pie", "Sweet potato pie", "Blueberry pie", "Peach cobbler", "Apple crisp", "Cobbler", "Crumble", "Donut", "Glazed donut", "Chocolate donut", "Maple bar", "Jelly donut", "Boston cream donut", "Donut holes", "Apple fritter", "Bear claw", "Éclair", "Cream puff", "Pastry", "Turnover", "Strudel", "Baklava", "Pudding", "Chocolate pudding", "Banana pudding", "Rice pudding", "Jell-O", "Jello", "Custard", "Mousse", "Candy", "Chocolate", "Milk chocolate", "Dark chocolate", "Hershey's bar", "Hershey's Kisses", "Reese's", "Reese's Peanut Butter Cups", "M&M's", "Peanut M&M's", "Snickers", "Twix", "Kit Kat", "Milky Way", "3 Musketeers", "Butterfinger", "Baby Ruth", "Almond Joy", "Mounds", "Heath bar", "Toblerone", "Ferrero Rocher", "Lindt truffles", "Dove chocolate", "Godiva", "See's Candies", "Skittles", "Starburst", "Sour Patch Kids", "Swedish Fish", "Gummy bears", "Gummy worms", "Haribo", "Jelly beans", "Jolly Ranchers", "Twizzlers", "Red Vines", "Licorice", "Nerds", "Airheads", "Laffy Taffy", "Tootsie Rolls", "Tootsie Pop", "Lollipop", "Candy corn", "Peeps", "Mike and Ike", "Hot Tamales", "Lemonheads", "Life Savers", "Altoids", "Mints", "Gum", "Caramel", "Fudge", "Toffee", "Peanut brittle", "Cotton candy", "Candy cane", "Marshmallows", "S'mores", "Rice Krispies Treats", "Little Debbie", "Oatmeal Creme Pie", "Swiss Rolls", "Zebra Cakes", "Cosmic Brownies", "Honey bun", "Twinkies", "Ding Dongs", "Ho Hos", "Cupcakes Hostess", "Snack cake", "Granola clusters", "Chocolate-covered strawberries", "Chocolate-covered almonds", "Trail mix with M&M's", "Yogurt-covered pretzels", "Ketchup", "Mustard", "Yellow mustard", "Dijon mustard", "Honey mustard", "Mayo", "Mayonnaise", "Miracle Whip", "Ranch", "Ranch dressing", "Blue cheese dressing", "Italian dressing", "Caesar dressing", "Thousand Island", "Balsamic vinaigrette", "Vinaigrette", "Olive oil", "Vegetable oil", "Hot sauce", "Sriracha", "Tabasco", "Frank's RedHot", "Buffalo sauce", "BBQ sauce", "Teriyaki sauce", "Soy sauce", "Hoisin sauce", "Sweet chili sauce", "Duck sauce", "Fish sauce", "Worcestershire sauce", "Steak sauce", "A1 sauce", "Tartar sauce", "Cocktail sauce", "Marinara sauce", "Alfredo sauce", "Pesto", "Brown gravy", "Salsa verde", "Enchilada sauce", "Relish", "Jam", "Jelly", "Grape jelly", "Strawberry jam", "Honey", "Maple syrup", "Pancake syrup", "Agave", "Sugar", "Brown sugar", "Splenda", "Stevia", "Equal", "Sweet'N Low", "Artificial sweetener", "Salt", "Pepper", "Cinnamon", "Garlic salt", "Chocolate syrup", "Caramel sauce", "Whipped topping", "Cool Whip", "Sprinkles", "Croutons", "Bacon bits", "Parmesan cheese", "Red pepper flakes", "MSG", "Seasoning", "Vitamins", "Multivitamin", "Fish oil", "Probiotic", "Fiber supplement", "Metamucil", "Protein powder", "Collagen", "Creatine", "Pre-workout", "Electrolytes", "Antacid", "Tums", "Leftovers", "Takeout", "Home-cooked meal", "Restaurant meal", "Buffet", "Potluck", "Church potluck", "Frozen meal", "Lean Cuisine", "Healthy Choice", "Stouffer's", "Marie Callender's", "TV dinner", "Meal prep", "Protein bowl", "Grain bowl", "Buddha bowl", "Rice bowl", "Power bowl", "Salad bowl", "Cauliflower crust pizza", "Keto bread", "Gluten-free pasta", "Dairy-free ice cream", "Vegan cheese", "Dairy-free cheese", "Plant-based milk"];
+let day=key(new Date());
+const dayRec=k=>S.food[k]||(S.food[k]={items:[]});
+const norm=s=>s.trim().replace(/\s+/g,' ');
+const MEALS=[{k:'breakfast',n:'Breakfast',c:'#ff9f0a'},{k:'lunch',n:'Lunch',c:'#30c85e'},{k:'dinner',n:'Dinner',c:'#0a84ff'},{k:'snacks',n:'Snacks',c:'#ff3d8b'}];
+const mealOf=i=>i.meal||(h=>h<11?'breakfast':h<16?'lunch':h<21?'dinner':'snacks')(new Date(i.t).getHours());
+let openMeal=null,draft=[];
+
+function freq(meal){
+  const f={};
+  for(const k in S.food)for(const it of S.food[k].items||[]){const n=it.name.toLowerCase();f[n]=f[n]||{name:it.name,c:0,m:0};f[n].c++;if(mealOf(it)===meal)f[n].m++}
+  return Object.values(f).sort((a,b)=>b.m-a.m||b.c-a.c);
+}
+const STARTER={breakfast:['Coffee','Eggs','Toast','Oatmeal','Banana','Bacon','Yogurt','Orange juice'],lunch:['Sandwich','Salad','Soup','Chips','Turkey sandwich','Water','Apple','Tacos'],dinner:['Chicken','Rice','Salad','Steak','Pasta','Broccoli','Potatoes','Pizza'],snacks:['Nuts','Apple','Chips','Cheese','Popcorn','Protein bar','Cookies','Ice cream']};
+function sugs(q,meal){
+  const mine=freq(meal);q=q.toLowerCase().trim();
+  const taken=new Set(draft.map(d=>d.toLowerCase()));
+  if(!q){
+    const l=[...mine.filter(x=>x.m).map(x=>x.name),...STARTER[meal]].filter((n,i,a)=>a.findIndex(x=>x.toLowerCase()===n.toLowerCase())===i&&!taken.has(n.toLowerCase()));
+    return{hd:mine.some(x=>x.m)?'Your usual':'Quick add',list:l.slice(0,8)};
+  }
+  const qw=q.split(' ').filter(Boolean);const hit=s=>{const l=s.toLowerCase();if(l.startsWith(q)||l.replace(/[-']/g,' ').startsWith(q))return 2;const ws=l.split(/[\s\-&']+/);return qw.every(x=>ws.some(w=>w.startsWith(x)))?1:l.includes(q)&&q.length>2?.5:0};
+  const seen=new Set(taken),out=[];
+  const add=(n,score)=>{const l=n.toLowerCase();if(seen.has(l)||!score)return;seen.add(l);out.push([n,score])};
+  mine.forEach(x=>{const h=hit(x.name);add(x.name,h&&h+3+Math.min(x.c,20)/20+x.m)});
+  COMMON.forEach((n,i)=>{const h=hit(n);add(n,h&&h+(1-i/COMMON.length)*.4)});
+  return{hd:'',list:out.sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length).slice(0,8).map(x=>x[0])};
+}
+function renderSug(){
+  const fi=$('fi');if(!fi)return;
+  const r=sugs(fi.value,openMeal);
+  $('sug').innerHTML=(r.hd?`<div class="hd">${r.hd}</div>`:'')+r.list.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  $('draft').innerHTML=draft.map((n,i)=>`<button type="button" class="chip dr" data-i="${i}" aria-label="Remove ${esc(n)}">${esc(n)} <span>×</span></button>`).join('');
+  $('sub').textContent=draft.length?`Submit ${MEALS.find(m=>m.k===openMeal).n.toLowerCase()} (${draft.length})`:'Done';
+}
+function addDraft(n){
+  n=norm(n);if(!n)return;n=n[0].toUpperCase()+n.slice(1);
+  if(!draft.some(d=>d.toLowerCase()===n.toLowerCase()))draft.push(n);
+  $('fi').value='';renderSug();$('fi').focus();
+}
+function submitMeal(){
+  if(draft.length){const r=dayRec(day),t=Date.now();draft.forEach(n=>r.items.push({id:uid(),name:n,t,meal:openMeal}));save();flash=openMeal}
+  openMeal=null;draft=[];renderFood();
+}
+let flash=null;
+$('meals').addEventListener('input',e=>{if(e.target.id==='fi')renderSug()});
+$('meals').addEventListener('submit',e=>{e.preventDefault();addDraft($('fi').value)});
+$('meals').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open){if(openMeal&&draft.length&&openMeal!==b.dataset.open)submitMeal();openMeal=b.dataset.open;draft=[];renderFood();const fi=$('fi');if(fi)fi.focus();return}
+  if(b.dataset.n){addDraft(b.dataset.n);return}
+  if(b.dataset.i){draft.splice(+b.dataset.i,1);renderSug();return}
+  if(b.id==='sub'){submitMeal();return}
+  if(b.dataset.id){const r=dayRec(day);r.items=r.items.filter(i=>i.id!==b.dataset.id);save();renderFood()}
+});
+
+const SY=[{k:'eyes',n:'Eyes'},{k:'rash',n:'Rash'},{k:'stomach',n:'Stomach'}];
+const LV=[{k:'good',n:'Good'},{k:'ok',n:'OK'},{k:'bad',n:'Bad'}];
+$('sym').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=dayRec(day);r[b.dataset.s]=r[b.dataset.s]===b.dataset.v?undefined:b.dataset.v;save();renderFood()};
+
+function shift(n){const d=parse(day);d.setDate(d.getDate()+n);const k=key(d);if(k>key(new Date()))return;day=k;openMeal=null;draft=[];renderFood()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+
+function renderFood(){
+  const today=key(new Date()),y=new Date();y.setDate(y.getDate()-1);
+  $('dayL').textContent=day===today?'Today':day===key(y)?'Yesterday':fmtD(day,{weekday:'short',month:'short',day:'numeric'});
+  $('next').style.visibility=day===today?'hidden':'visible';
+  const r=S.food[day]||{items:[]};
+  $('meals').innerHTML=MEALS.map(m=>{
+    const its=r.items.filter(i=>mealOf(i)===m.k),open=openMeal===m.k;
+    return `<div class="g meal${open?' on':''}" style="--mc:${m.c}">
+      <div class="mh"><i></i><b>${m.n}</b>${flash===m.k?'<span class="ok">Saved ✓</span>':''}${open?'':`<button type="button" class="addb" data-open="${m.k}">${its.length?'＋ More':'＋ Add'}</button>`}</div>
+      ${its.length?`<div class="chips">${its.map(i=>`<button type="button" class="chip" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">${esc(i.name)} <span>×</span></button>`).join('')}</div>`:''}
+      ${open?`<form class="inp"><input id="fi" placeholder="Type a food or drink" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="${m.n} food or drink"><button>Add</button></form><div class="chips" id="draft"></div><div class="sug" id="sug"></div><button type="button" class="cta subm" id="sub">Done</button>`:''}
+    </div>`}).join('');
+  flash=null;
+  renderSug();
+  $('sym').innerHTML=SY.map(s=>`<div class="sr"><b>${s.n}</b><div>${LV.map(l=>`<button type="button" class="${l.k}" data-s="${s.k}" data-v="${l.k}" aria-pressed="${r[s.k]===l.k}">${l.n}</button>`).join('')}</div></div>`).join('');
+  const rem=S.remind,now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
+  $('nudge').hidden=!(day===today&&rem&&hm>=rem&&!SY.some(s=>r[s.k]));
+  renderTrig();renderAllergy();
+}
+
+/* ---------- nightly reminder ---------- */
+$('rTime').value=S.remind||'20:30';
+$('rTime').onchange=()=>{S.remind=$('rTime').value||'20:30';save();renderFood()};
+$('rAdd').onclick=()=>{
+  const t=($('rTime').value||'20:30').replace(':',''),d=key(new Date()).replace(/-/g,'');
+  S.remind=$('rTime').value||'20:30';save();
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Body Log//EN','BEGIN:VEVENT','UID:bodylog-nightly-checkin','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+t+'00','DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:Body Log: how did you feel today?','DESCRIPTION:Open Body Log and rate your eyes\\, rash and stomach.','URL:'+location.href.split('#')[0],'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:How did you feel today?','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);a.download='body-log-reminder.ics';document.body.appendChild(a);a.click();a.remove();
+  $('rMsg').textContent='Your phone will ask to add it to Calendar — tap Add. It repeats every night at this time.';
+};
+$('nudgeB').onclick=()=>$('symH').scrollIntoView({behavior:'smooth'});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(day!==key(new Date())&&!openMeal)day=key(new Date());renderFood()}});
+
+/* Allergy & sensitivity finder: groups foods by common allergens/irritants, then checks which groups keep coming before a bad day. */
+const GROUPS=[
+ {n:'Dairy',i:/milk|chees|cream|yogurt|yoghurt|butter|latte|cappuccino|mocha|macchiato|frappuccino|shake|whey|queso|alfredo|pizza|frosty|blizzard|mcflurry|sundae|custard|pudding|kefir|ricotta|feta|brie|gouda|provolone|swiss|mozzarella|parmesan|cheddar|ranch|eggnog|gelato|frozen yogurt|tzatziki|paneer|lassi|chai|cottage|half and half|creamer|nacho|quesadilla|lasagna|carbonara|chowder|flat white|cortado|malt|dairy queen|skyr|oikos|chobani|yoplait|activia|dannon|siggi|babybel|velveeta|fudge|white russian|baileys|irish cream|korma|tikka|butter chicken/,x:/peanut butter|almond butter|butternut|cocoa butter|apple butter|almond milk|oat milk|soy milk|coconut milk|cashew milk|rice milk|dairy-free|vegan|plant-based|cream of wheat|ice cream sandwich_|cream soda|butterfinger|butterscotch/},
+ {n:'Gluten / wheat',i:/bread|toast|bagel|muffin|biscuit|croissant|pancake|hotcake|waffle|pasta|spaghetti|noodle|macaroni|mac and|lasagna|pizza|sandwich|\bsub\b|footlong|hoagie|burger|whopper|big mac|bun\b|buns|wrap|flour tortilla|burrito|pita|naan|flatbread|cracker|pretzel|cookie|cake|\bpie\b|donut|pastry|danish|scone|cereal|cheerios|flakes|bran|wheat|\brye\b|barley|beer|ipa|lager|\bale\b|stout|ramen|udon|couscous|bulgur|farro|seitan|breaded|fried chicken|nugget|tender|strips|fingers|dumpling|potsticker|egg roll|wonton|soy sauce|teriyaki|gravy|stuffing|crouton|brownie|cinnamon roll|pop-tart|twinkie|oreo|ritz|cheez-it|goldfish|graham|biscotti|churro|funnel|calzone|stromboli|empanada|pierog|gyro|crepe|chow mein|lo mein|orzo|gnocchi|ravioli|tortellini|ziti|penne|fettuccine|linguine|rigatoni|kit kat|twix|ding dong|ho ho|snack cake|honey bun|swiss roll|hot pocket|corn dog|fish and chips|tempura|katsu|chalupa|crunchwrap|frappuccino_|kix_|chex mix|wheaties|grape-nuts|mini-wheats|life cereal|golden grahams|cap'n|toast crunch|bao|po' boy|banh mi|reuben|panini|club|blt|pb&j|grilled cheese|french dip|philly|cheesesteak|sloppy|slider|melt|meatball|meatloaf|chicken parm|eggplant parm|veal|schnitzel|chicken fried|country fried|pot pie|shepherd|cobbler|crisp|crumble|strudel|baklava|eclair|éclair|cream puff|turnover|bear claw|fritter|cannoli|tiramisu|macaron_/,x:/gluten-free|rice noodle|rice cake|rice cracker|corn tortilla|cornbread_|zucchini noodle|cauliflower crust|keto|non-alcoholic_/},
+ {n:'Eggs',i:/\begg|omelet|frittata|quiche|mcmuffin|mayo|aioli|french toast|custard|eggnog|meringue|carbonara|pancake|hotcake|waffle|crepe|benedict|shakshuka|deviled|huevos|breakfast sandwich|breakfast burrito|fried rice|egg drop|flan|brioche|challah|hollandaise|caesar/,x:/eggplant/},
+ {n:'Peanuts',i:/peanut|reese|pb&j|snickers|nutter butter|butterfinger|baby ruth|pad thai|kung pao|satay|tagalong|trail mix|chex mix|m&m/,x:/^m&m's$|plain m&m/},
+ {n:'Tree nuts',i:/almond|walnut|pecan|cashew|pistachio|macadamia|hazelnut|nutella|brazil nut|pine nut|pesto|baklava|ferrero|mixed nuts|\bnuts\b|praline|marzipan|biscotti|banana bread|trail mix|granola|larabar|kind bar|rxbar|mounds|toblerone/,x:/coconut_/},
+ {n:'Soy',i:/\bsoy|tofu|edamame|tempeh|miso|teriyaki|tamari|impossible|beyond burger|hoisin|veggie burger|protein bar|clif|quest bar|lo mein|chow mein|fried rice|orange chicken|general tso|sesame chicken|stir fry|panda/},
+ {n:'Fish',i:/fish|salmon|tuna|tilapia|\bcod\b|halibut|mahi|trout|catfish|swordfish|sea bass|snapper|sardine|anchov|herring|\blox\b|sushi|sashimi|nigiri|poke|caesar|worcestershire|filet-o|pho|pad thai/,x:/swedish fish|goldfish|fish oil_/},
+ {n:'Shellfish',i:/shrimp|crab|lobster|scallop|clam|mussel|oyster|crawfish|calamari|octopus|prawn|california roll|gumbo|jambalaya|paella|étouffée|etouffee|ceviche|shellfish|tempura roll|dragon roll|rangoon|seafood/},
+ {n:'Sesame',i:/sesame|hummus|tahini|everything bagel|baba ganoush|halva|bagel|hamburger bun|sushi|bibimbap|bulgogi|poke/},
+ {n:'Nightshades (tomato, potato, peppers)',i:/tomato|potato|fries|hash brown|tater|bell pepper|jalape|chili|chile|salsa|ketchup|marinara|pizza|eggplant|paprika|hot sauce|sriracha|cayenne|chips|lay's|pringles|ruffles|pico|bloody mary|enchilada|gazpacho|shakshuka|bolognese|spaghetti|lasagna|v8|curry|tikka|cajun|buffalo|frank's|tabasco|takis|cheetos|doritos|poutine|goulash|pepperoni_|bbq sauce|cocktail sauce|gumbo|jambalaya|pozole|mole/,x:/sweet potato|chocolate chip|chipotle_/},
+ {n:'Caffeine',i:/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|cold brew|frappuccino|cortado|flat white|\btea\b|black tea|green tea|iced tea|sweet tea|earl grey|matcha|chai|energy|red bull|monster|rockstar|\bbang\b|celsius|reign|ghost|c4|alani|5-hour|\bcola|coke|pepsi|dr pepper|mountain dew|code red|pre-workout|yerba|dunkin|starbucks|dutch bros|rebel|arnold palmer|oolong|kombucha|refresher|thai iced/,x:/decaf|herbal|chamomile|peppermint tea|ginger tea|rooibos|coke zero_/},
+ {n:'Alcohol',i:/beer|\bipa\b|lager|pilsner|\bale\b|stout|guinness|porter|hefeweizen|wine|ros[eé]|champagne|prosecco|cabernet|merlot|pinot|zinfandel|malbec|syrah|chardonnay|sauvignon|riesling|moscato|sangria|\bport\b|sake|cocktail|margarita|mojito|martini|old fashioned|manhattan|mule|bloody mary|mimosa|bellini|colada|daiquiri|cosmopolitan|long island|gin\b|vodka|\brum\b|whiskey|bourbon|scotch|tequila|paloma|negroni|spritz|mai tai|collins|baileys|irish cream|kahl|toddy|seltzer|white claw|truly|high noon|hard cider|twisted tea|bud light|budweiser|coors|miller|michelob|corona|modelo|pacifico|dos equis|heineken|stella|blue moon|sam adams|pabst|busch|natural light|yuengling|sierra nevada|irish coffee/,x:/non-alcoholic|mocktail|root beer|ginger beer|ginger ale|sparkling water|club soda|tonic water|wine vinegar|vinaigrette/},
+ {n:'Spicy foods',i:/hot sauce|sriracha|tabasco|frank's|jalape|buffalo|spicy|chili|chile|curry|cajun|flamin|takis|kimchi|wasabi|red pepper|vindaloo|pepper jack|hot wings|nashville|tikka|masala|pad thai|kung pao|general tso|tom yum|drunken noodle|tteokbokki|salsa|pico|al pastor|birria|chipotle|code red/},
+ {n:'Citrus',i:/orange|lemon|lime|grapefruit|mandarin|clementine|tangerine|cutie|citrus|key lime|margarita|sunkist|fanta|squirt|fresca|sprite|7up|mountain dew/},
+ {n:'Food dyes',i:/skittles|froot loops|fruity pebbles|lucky charms|trix|apple jacks|cap'n|gatorade|powerade|fruit punch|hawaiian punch|kool|cheetos|flamin|doritos|takis|red velvet|m&m|jolly rancher|gumm|gusher|fruit snack|fruit by the foot|roll-up|mountain dew|code red|baja blast|fanta|sunkist|sprinkles|candy|starburst|sour patch|swedish fish|nerds|airheads|laffy|twizzler|red vines|lollipop|candy corn|peeps|mike and ike|hot tamales|lemonheads|life savers|cotton candy|candy cane|pop-tart|frosted|blizzard_|jell-o|jello|popsicle|snow cone|shaved ice|slurpee|icee|zebra cake|cosmic brownie|gatorade zero_|vitaminwater|maraschino|cherry coke_/}
+];
+const groupsOf=name=>{const l=name.toLowerCase();return GROUPS.filter(g=>g.i.test(l)&&!(g.x&&g.x.test(l)))};
+function renderAllergy(){
+  const days=Object.keys(S.food);
+  const ratedCount=days.filter(k=>SY.some(s=>S.food[k][s.k])).length;
+  const res=[];
+  for(const g of GROUPS){
+    const m=i=>groupsOf(i.name).includes(g),hits=[];
+    for(const sy of SY){const c=contrast(m,sy.k);if(flagged(c,3))hits.push({s:sy.n.toLowerCase(),...c})}
+    if(hits.length){
+      const ex={};for(const k in S.food)for(const i of S.food[k].items||[])if(m(i))ex[i.name]=(ex[i.name]||0)+1;
+      res.push({g:g.n,hits,top:Math.max(...hits.map(h=>h.r)),ex:Object.keys(ex).sort((a,b)=>ex[b]-ex[a]).slice(0,4)});
+    }
+  }
+  res.sort((a,b)=>b.top-a.top||b.hits.length-a.hits.length);
+  const level=r=>r>=.8?['Strong pattern','#ff4a5a']:r>=.65?['Likely pattern','#ff7a1a']:['Possible','#ffb300'];
+  const body=res.length?res.slice(0,6).map(x=>{const[lv,c]=level(x.top);return `<div class="al"><div class="alh"><b>${esc(x.g)}</b><span style="background:${c}">${lv}</span></div><p>${x.hits.map(h=>`${h.s.charAt(0).toUpperCase()+h.s.slice(1)} bad on ${h.b} of ${h.n} days (vs ${Math.round(h.r2*100)}% without)`).join(' · ')}</p><p class="exs">From: ${x.ex.map(esc).join(', ')}</p><div class="bar"><i style="width:${Math.round(x.top*100)}%;background:${c}"></i></div></div>`}).join(''):`<div class="empty" style="padding:16px 18px;text-align:left;font-size:15px">${ratedCount<10?`Needs about 10 days of food and how-you-feel ratings (${ratedCount} so far). Food groups like dairy, gluten, eggs and nuts that keep showing up before a bad day will be listed here.`:'No food group stands out yet. Keep logging — this updates as you go.'}</div>`;
+  $('allergy').innerHTML=body+`<p class="note">Patterns from your log only, not a diagnosis. Take this list to your doctor or an allergist to test. Swelling of the lips, tongue or throat, or trouble breathing, needs emergency care right away (call 911).</p>`;
+}
+
+/* Trigger finder: for each food, how often a symptom was "bad" the same day or the next day, vs. your normal bad-day rate. */
+/* Compare: how often a symptom is bad (same or next day) on days WITH a food vs days WITHOUT it. */
+function contrast(match,sk){
+  const next=k=>{const d=parse(k);d.setDate(d.getDate()+1);return key(d)};
+  let n=0,b=0,n2=0,b2=0;
+  for(const k in S.food){
+    const it=S.food[k].items||[];if(!it.length)continue;
+    const a=S.food[k][sk],nx=S.food[next(k)]&&S.food[next(k)][sk];if(!a&&!nx)continue;
+    const bad=a==='bad'||nx==='bad';
+    if(it.some(match)){n++;if(bad)b++}else{n2++;if(bad)b2++}
+  }
+  const r=n?b/n:0,r2=n2?b2/n2:0;
+  return{n,b,r,n2,r2};
+}
+const flagged=(c,min)=>c.n>=min&&c.b>=2&&c.r>=.5&&c.n2>=2&&c.r-c.r2>=.3;
+function renderTrig(){
+  const ratedCount=Object.keys(S.food).filter(k=>SY.some(s=>S.food[k][s.k])).length;
+  const names={};for(const k in S.food)for(const i of S.food[k].items||[])names[i.name.toLowerCase()]=i.name;
+  const out=[];
+  for(const s of SY)for(const l in names){const c=contrast(i=>i.name.toLowerCase()===l,s.k);if(flagged(c,2))out.push({name:names[l],s:s.n,...c})}
+  out.sort((a,b)=>(b.r-b.r2)-(a.r-a.r2)||b.n-a.n);
+  const tip=ratedCount<7?`<div class="empty" style="padding:16px 18px;text-align:left;font-size:15px">Log food and rate how you feel each day. After about a week (${ratedCount} of 7 days so far), foods that keep showing up before a bad day will appear here.</div>`:'';
+  $('trig').innerHTML=out.length?out.slice(0,8).map(f=>`<div class="tr"><b>${esc(f.name)}</b><p>${f.s} bad on ${f.b} of ${f.n} days you had it (vs ${Math.round(f.r2*100)}% of days without it)</p><div class="bar"><i style="width:${Math.round(f.r*100)}%"></i></div></div>`).join('')+tip:(tip||'<div class="empty">No clear patterns yet. Keep logging — this updates as you go.</div>');
+}
+
+/* ---------- backup ---------- */
+$('bk').onclick=()=>{$('bTxt').value=JSON.stringify(S);$('bMsg').textContent='';$('bOv').hidden=false};
+$('bClose').onclick=()=>{$('bOv').hidden=true};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bTxt').value);$('bMsg').textContent='Copied. Paste it into Notes to keep it safe.'}catch(e){$('bTxt').select();$('bMsg').textContent='Text selected — tap Copy from the menu.'}};
+$('bRes').onclick=()=>{
+  try{const d=JSON.parse($('bTxt').value);if(!Array.isArray(d.body)||typeof d.food!=='object')throw 0;S=d;save();renderBody();renderFood();$('bMsg').textContent='Restored.'}
+  catch(e){$('bMsg').textContent='That doesn’t look like a Body Log backup.'}
+};
+
+renderBody();renderFood();
+let t='body';try{t=localStorage.getItem(K+'.tab')||'body'}catch(e){}
+tab(t==='food'?'food':'body');
+}
+</script>
+</body>
+</html>
