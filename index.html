@@ -480,6 +480,7 @@ renderBody();renderFood();
 let t='body';try{t=localStorage.getItem(K+'.tab')||'body'}catch(e){}
 tab(t==='food'?'food':'body');
 }
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
