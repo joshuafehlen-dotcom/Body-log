@@ -114,13 +114,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .rem button{min-height:46px;padding:0 20px;border-radius:999px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3aa0ff,#0a6cff)}
 .rem .msg{width:100%;margin:0}
 .rem .msg:empty{display:none}
-.al{padding:14px 18px;border-top:1px solid var(--line)}
-.al:first-child{border-top:0}
-.alh{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.alh b{font-size:18px}
-.alh span{font-size:13px;font-weight:700;color:#fff;padding:4px 10px;border-radius:999px}
-.al p{margin:4px 0;font-size:15px}
-.al .exs{color:var(--sub);font-size:14px;margin-bottom:8px}
+.sum{padding:16px 18px;border-top:1px solid var(--line);font-size:16px;line-height:1.45}
+.sum:first-child{border-top:0}
+.sum p{margin:0 0 10px}
+.sum p:last-child{margin:0}
 .note{margin:0;padding:12px 18px 16px;font-size:13px;color:var(--sub);border-top:1px solid var(--line)}
 .sym{padding:8px 14px}
 .sr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
@@ -149,9 +146,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="g sym" id="sym"></div>
   <div class="g rem"><div><b>Nightly reminder</b><span>A notification to fill this out</span></div><input type="time" id="rTime" aria-label="Reminder time"><button type="button" id="rAdd">Set</button><p class="msg" id="rMsg"></p></div>
   <h2>Foods to watch</h2>
-  <div class="g" id="trig"></div>
-  <h2>Possible allergies &amp; sensitivities</h2>
-  <div class="g" id="allergy"></div>
+  <div class="g" id="watch"></div>
 </section>
 
 </main>
@@ -389,7 +384,7 @@ function renderFood(){
   $('sym').innerHTML=SY.map(s=>`<div class="sr"><b>${s.n}</b><div>${LV.map(l=>`<button type="button" class="${l.k}" data-s="${s.k}" data-v="${l.k}" aria-pressed="${r[s.k]===l.k}">${l.n}</button>`).join('')}</div></div>`).join('');
   const rem=S.remind,now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
   $('nudge').hidden=!(day===today&&rem&&hm>=rem&&!SY.some(s=>r[s.k]));
-  renderTrig();renderAllergy();
+  renderWatch();
 }
 
 /* ---------- nightly reminder ---------- */
@@ -407,41 +402,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(day!==
 
 /* Allergy & sensitivity finder: groups foods by common allergens/irritants, then checks which groups keep coming before a bad day. */
 const GROUPS=[
- {n:'Dairy',i:/milk|chees|cream|yogurt|yoghurt|butter|latte|cappuccino|mocha|macchiato|frappuccino|shake|whey|queso|alfredo|pizza|frosty|blizzard|mcflurry|sundae|custard|pudding|kefir|ricotta|feta|brie|gouda|provolone|swiss|mozzarella|parmesan|cheddar|ranch|eggnog|gelato|frozen yogurt|tzatziki|paneer|lassi|chai|cottage|half and half|creamer|nacho|quesadilla|lasagna|carbonara|chowder|flat white|cortado|malt|dairy queen|skyr|oikos|chobani|yoplait|activia|dannon|siggi|babybel|velveeta|fudge|white russian|baileys|irish cream|korma|tikka|butter chicken/,x:/peanut butter|almond butter|butternut|cocoa butter|apple butter|almond milk|oat milk|soy milk|coconut milk|cashew milk|rice milk|dairy-free|vegan|plant-based|cream of wheat|ice cream sandwich_|cream soda|butterfinger|butterscotch/},
- {n:'Gluten / wheat',i:/bread|toast|bagel|muffin|biscuit|croissant|pancake|hotcake|waffle|pasta|spaghetti|noodle|macaroni|mac and|lasagna|pizza|sandwich|\bsub\b|footlong|hoagie|burger|whopper|big mac|bun\b|buns|wrap|flour tortilla|burrito|pita|naan|flatbread|cracker|pretzel|cookie|cake|\bpie\b|donut|pastry|danish|scone|cereal|cheerios|flakes|bran|wheat|\brye\b|barley|beer|ipa|lager|\bale\b|stout|ramen|udon|couscous|bulgur|farro|seitan|breaded|fried chicken|nugget|tender|strips|fingers|dumpling|potsticker|egg roll|wonton|soy sauce|teriyaki|gravy|stuffing|crouton|brownie|cinnamon roll|pop-tart|twinkie|oreo|ritz|cheez-it|goldfish|graham|biscotti|churro|funnel|calzone|stromboli|empanada|pierog|gyro|crepe|chow mein|lo mein|orzo|gnocchi|ravioli|tortellini|ziti|penne|fettuccine|linguine|rigatoni|kit kat|twix|ding dong|ho ho|snack cake|honey bun|swiss roll|hot pocket|corn dog|fish and chips|tempura|katsu|chalupa|crunchwrap|frappuccino_|kix_|chex mix|wheaties|grape-nuts|mini-wheats|life cereal|golden grahams|cap'n|toast crunch|bao|po' boy|banh mi|reuben|panini|club|blt|pb&j|grilled cheese|french dip|philly|cheesesteak|sloppy|slider|melt|meatball|meatloaf|chicken parm|eggplant parm|veal|schnitzel|chicken fried|country fried|pot pie|shepherd|cobbler|crisp|crumble|strudel|baklava|eclair|éclair|cream puff|turnover|bear claw|fritter|cannoli|tiramisu|macaron_/,x:/gluten-free|rice noodle|rice cake|rice cracker|corn tortilla|cornbread_|zucchini noodle|cauliflower crust|keto|non-alcoholic_/},
- {n:'Eggs',i:/\begg|omelet|frittata|quiche|mcmuffin|mayo|aioli|french toast|custard|eggnog|meringue|carbonara|pancake|hotcake|waffle|crepe|benedict|shakshuka|deviled|huevos|breakfast sandwich|breakfast burrito|fried rice|egg drop|flan|brioche|challah|hollandaise|caesar/,x:/eggplant/},
- {n:'Peanuts',i:/peanut|reese|pb&j|snickers|nutter butter|butterfinger|baby ruth|pad thai|kung pao|satay|tagalong|trail mix|chex mix|m&m/,x:/^m&m's$|plain m&m/},
- {n:'Tree nuts',i:/almond|walnut|pecan|cashew|pistachio|macadamia|hazelnut|nutella|brazil nut|pine nut|pesto|baklava|ferrero|mixed nuts|\bnuts\b|praline|marzipan|biscotti|banana bread|trail mix|granola|larabar|kind bar|rxbar|mounds|toblerone/,x:/coconut_/},
- {n:'Soy',i:/\bsoy|tofu|edamame|tempeh|miso|teriyaki|tamari|impossible|beyond burger|hoisin|veggie burger|protein bar|clif|quest bar|lo mein|chow mein|fried rice|orange chicken|general tso|sesame chicken|stir fry|panda/},
- {n:'Fish',i:/fish|salmon|tuna|tilapia|\bcod\b|halibut|mahi|trout|catfish|swordfish|sea bass|snapper|sardine|anchov|herring|\blox\b|sushi|sashimi|nigiri|poke|caesar|worcestershire|filet-o|pho|pad thai/,x:/swedish fish|goldfish|fish oil_/},
- {n:'Shellfish',i:/shrimp|crab|lobster|scallop|clam|mussel|oyster|crawfish|calamari|octopus|prawn|california roll|gumbo|jambalaya|paella|étouffée|etouffee|ceviche|shellfish|tempura roll|dragon roll|rangoon|seafood/},
- {n:'Sesame',i:/sesame|hummus|tahini|everything bagel|baba ganoush|halva|bagel|hamburger bun|sushi|bibimbap|bulgogi|poke/},
- {n:'Nightshades (tomato, potato, peppers)',i:/tomato|potato|fries|hash brown|tater|bell pepper|jalape|chili|chile|salsa|ketchup|marinara|pizza|eggplant|paprika|hot sauce|sriracha|cayenne|chips|lay's|pringles|ruffles|pico|bloody mary|enchilada|gazpacho|shakshuka|bolognese|spaghetti|lasagna|v8|curry|tikka|cajun|buffalo|frank's|tabasco|takis|cheetos|doritos|poutine|goulash|pepperoni_|bbq sauce|cocktail sauce|gumbo|jambalaya|pozole|mole/,x:/sweet potato|chocolate chip|chipotle_/},
- {n:'Caffeine',i:/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|cold brew|frappuccino|cortado|flat white|\btea\b|black tea|green tea|iced tea|sweet tea|earl grey|matcha|chai|energy|red bull|monster|rockstar|\bbang\b|celsius|reign|ghost|c4|alani|5-hour|\bcola|coke|pepsi|dr pepper|mountain dew|code red|pre-workout|yerba|dunkin|starbucks|dutch bros|rebel|arnold palmer|oolong|kombucha|refresher|thai iced/,x:/decaf|herbal|chamomile|peppermint tea|ginger tea|rooibos|coke zero_/},
- {n:'Alcohol',i:/beer|\bipa\b|lager|pilsner|\bale\b|stout|guinness|porter|hefeweizen|wine|ros[eé]|champagne|prosecco|cabernet|merlot|pinot|zinfandel|malbec|syrah|chardonnay|sauvignon|riesling|moscato|sangria|\bport\b|sake|cocktail|margarita|mojito|martini|old fashioned|manhattan|mule|bloody mary|mimosa|bellini|colada|daiquiri|cosmopolitan|long island|gin\b|vodka|\brum\b|whiskey|bourbon|scotch|tequila|paloma|negroni|spritz|mai tai|collins|baileys|irish cream|kahl|toddy|seltzer|white claw|truly|high noon|hard cider|twisted tea|bud light|budweiser|coors|miller|michelob|corona|modelo|pacifico|dos equis|heineken|stella|blue moon|sam adams|pabst|busch|natural light|yuengling|sierra nevada|irish coffee/,x:/non-alcoholic|mocktail|root beer|ginger beer|ginger ale|sparkling water|club soda|tonic water|wine vinegar|vinaigrette/},
- {n:'Spicy foods',i:/hot sauce|sriracha|tabasco|frank's|jalape|buffalo|spicy|chili|chile|curry|cajun|flamin|takis|kimchi|wasabi|red pepper|vindaloo|pepper jack|hot wings|nashville|tikka|masala|pad thai|kung pao|general tso|tom yum|drunken noodle|tteokbokki|salsa|pico|al pastor|birria|chipotle|code red/},
- {n:'Citrus',i:/orange|lemon|lime|grapefruit|mandarin|clementine|tangerine|cutie|citrus|key lime|margarita|sunkist|fanta|squirt|fresca|sprite|7up|mountain dew/},
- {n:'Food dyes',i:/skittles|froot loops|fruity pebbles|lucky charms|trix|apple jacks|cap'n|gatorade|powerade|fruit punch|hawaiian punch|kool|cheetos|flamin|doritos|takis|red velvet|m&m|jolly rancher|gumm|gusher|fruit snack|fruit by the foot|roll-up|mountain dew|code red|baja blast|fanta|sunkist|sprinkles|candy|starburst|sour patch|swedish fish|nerds|airheads|laffy|twizzler|red vines|lollipop|candy corn|peeps|mike and ike|hot tamales|lemonheads|life savers|cotton candy|candy cane|pop-tart|frosted|blizzard_|jell-o|jello|popsicle|snow cone|shaved ice|slurpee|icee|zebra cake|cosmic brownie|gatorade zero_|vitaminwater|maraschino|cherry coke_/}
+ {n:'Dairy',d:'milk, cheese and yogurt; lactose often upsets the stomach',i:/milk|chees|cream|yogurt|yoghurt|butter|latte|cappuccino|mocha|macchiato|frappuccino|shake|whey|queso|alfredo|pizza|frosty|blizzard|mcflurry|sundae|custard|pudding|kefir|ricotta|feta|brie|gouda|provolone|swiss|mozzarella|parmesan|cheddar|ranch|eggnog|gelato|frozen yogurt|tzatziki|paneer|lassi|chai|cottage|half and half|creamer|nacho|quesadilla|lasagna|carbonara|chowder|flat white|cortado|malt|dairy queen|skyr|oikos|chobani|yoplait|activia|dannon|siggi|babybel|velveeta|fudge|white russian|baileys|irish cream|korma|tikka|butter chicken/,x:/peanut butter|almond butter|butternut|cocoa butter|apple butter|almond milk|oat milk|soy milk|coconut milk|cashew milk|rice milk|dairy-free|vegan|plant-based|cream of wheat|ice cream sandwich_|cream soda|butterfinger|butterscotch/},
+ {n:'Gluten / wheat',d:'bread, pasta and baked goods; can cause bloating and rashes',i:/bread|toast|bagel|muffin|biscuit|croissant|pancake|hotcake|waffle|pasta|spaghetti|noodle|macaroni|mac and|lasagna|pizza|sandwich|\bsub\b|footlong|hoagie|burger|whopper|big mac|bun\b|buns|wrap|flour tortilla|burrito|pita|naan|flatbread|cracker|pretzel|cookie|cake|\bpie\b|donut|pastry|danish|scone|cereal|cheerios|flakes|bran|wheat|\brye\b|barley|beer|ipa|lager|\bale\b|stout|ramen|udon|couscous|bulgur|farro|seitan|breaded|fried chicken|nugget|tender|strips|fingers|dumpling|potsticker|egg roll|wonton|soy sauce|teriyaki|gravy|stuffing|crouton|brownie|cinnamon roll|pop-tart|twinkie|oreo|ritz|cheez-it|goldfish|graham|biscotti|churro|funnel|calzone|stromboli|empanada|pierog|gyro|crepe|chow mein|lo mein|orzo|gnocchi|ravioli|tortellini|ziti|penne|fettuccine|linguine|rigatoni|kit kat|twix|ding dong|ho ho|snack cake|honey bun|swiss roll|hot pocket|corn dog|fish and chips|tempura|katsu|chalupa|crunchwrap|frappuccino_|kix_|chex mix|wheaties|grape-nuts|mini-wheats|life cereal|golden grahams|cap'n|toast crunch|bao|po' boy|banh mi|reuben|panini|club|blt|pb&j|grilled cheese|french dip|philly|cheesesteak|sloppy|slider|melt|meatball|meatloaf|chicken parm|eggplant parm|veal|schnitzel|chicken fried|country fried|pot pie|shepherd|cobbler|crisp|crumble|strudel|baklava|eclair|éclair|cream puff|turnover|bear claw|fritter|cannoli|tiramisu|macaron_/,x:/gluten-free|rice noodle|rice cake|rice cracker|corn tortilla|cornbread_|zucchini noodle|cauliflower crust|keto|non-alcoholic_/},
+ {n:'Eggs',d:'a common allergy that can cause rashes and stomach upset',i:/\begg|omelet|frittata|quiche|mcmuffin|mayo|aioli|french toast|custard|eggnog|meringue|carbonara|pancake|hotcake|waffle|crepe|benedict|shakshuka|deviled|huevos|breakfast sandwich|breakfast burrito|fried rice|egg drop|flan|brioche|challah|hollandaise|caesar/,x:/eggplant/},
+ {n:'Peanuts',d:'a common allergy that can cause hives and itchy eyes',i:/peanut|reese|pb&j|snickers|nutter butter|butterfinger|baby ruth|pad thai|kung pao|satay|tagalong|trail mix|chex mix|m&m/,x:/^m&m's$|plain m&m/},
+ {n:'Tree nuts',d:'almonds, walnuts and cashews; can cause hives and itchy eyes',i:/almond|walnut|pecan|cashew|pistachio|macadamia|hazelnut|nutella|brazil nut|pine nut|pesto|baklava|ferrero|mixed nuts|\bnuts\b|praline|marzipan|biscotti|banana bread|trail mix|granola|larabar|kind bar|rxbar|mounds|toblerone/,x:/coconut_/},
+ {n:'Soy',d:'tofu, soy sauce and many packaged foods; can cause rashes',i:/\bsoy|tofu|edamame|tempeh|miso|teriyaki|tamari|impossible|beyond burger|hoisin|veggie burger|protein bar|clif|quest bar|lo mein|chow mein|fried rice|orange chicken|general tso|sesame chicken|stir fry|panda/},
+ {n:'Fish',d:'can cause hives and stomach upset',i:/fish|salmon|tuna|tilapia|\bcod\b|halibut|mahi|trout|catfish|swordfish|sea bass|snapper|sardine|anchov|herring|\blox\b|sushi|sashimi|nigiri|poke|caesar|worcestershire|filet-o|pho|pad thai/,x:/swedish fish|goldfish|fish oil_/},
+ {n:'Shellfish',d:'shrimp, crab and lobster; a common adult allergy that can cause hives',i:/shrimp|crab|lobster|scallop|clam|mussel|oyster|crawfish|calamari|octopus|prawn|california roll|gumbo|jambalaya|paella|étouffée|etouffee|ceviche|shellfish|tempura roll|dragon roll|rangoon|seafood/},
+ {n:'Sesame',d:'seeds, tahini and hummus; can cause hives and itchy eyes',i:/sesame|hummus|tahini|everything bagel|baba ganoush|halva|bagel|hamburger bun|sushi|bibimbap|bulgogi|poke/},
+ {n:'Nightshades (tomato, potato, peppers)',d:'tomatoes, potatoes and peppers; can flare rashes or upset the stomach',i:/tomato|potato|fries|hash brown|tater|bell pepper|jalape|chili|chile|salsa|ketchup|marinara|pizza|eggplant|paprika|hot sauce|sriracha|cayenne|chips|lay's|pringles|ruffles|pico|bloody mary|enchilada|gazpacho|shakshuka|bolognese|spaghetti|lasagna|v8|curry|tikka|cajun|buffalo|frank's|tabasco|takis|cheetos|doritos|poutine|goulash|pepperoni_|bbq sauce|cocktail sauce|gumbo|jambalaya|pozole|mole/,x:/sweet potato|chocolate chip|chipotle_/},
+ {n:'Caffeine',d:'coffee, tea and soda; often irritates the stomach',i:/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|cold brew|frappuccino|cortado|flat white|\btea\b|black tea|green tea|iced tea|sweet tea|earl grey|matcha|chai|energy|red bull|monster|rockstar|\bbang\b|celsius|reign|ghost|c4|alani|5-hour|\bcola|coke|pepsi|dr pepper|mountain dew|code red|pre-workout|yerba|dunkin|starbucks|dutch bros|rebel|arnold palmer|oolong|kombucha|refresher|thai iced/,x:/decaf|herbal|chamomile|peppermint tea|ginger tea|rooibos|coke zero_/},
+ {n:'Alcohol',d:'can irritate the stomach, flush the skin and redden the eyes',i:/beer|\bipa\b|lager|pilsner|\bale\b|stout|guinness|porter|hefeweizen|wine|ros[eé]|champagne|prosecco|cabernet|merlot|pinot|zinfandel|malbec|syrah|chardonnay|sauvignon|riesling|moscato|sangria|\bport\b|sake|cocktail|margarita|mojito|martini|old fashioned|manhattan|mule|bloody mary|mimosa|bellini|colada|daiquiri|cosmopolitan|long island|gin\b|vodka|\brum\b|whiskey|bourbon|scotch|tequila|paloma|negroni|spritz|mai tai|collins|baileys|irish cream|kahl|toddy|seltzer|white claw|truly|high noon|hard cider|twisted tea|bud light|budweiser|coors|miller|michelob|corona|modelo|pacifico|dos equis|heineken|stella|blue moon|sam adams|pabst|busch|natural light|yuengling|sierra nevada|irish coffee/,x:/non-alcoholic|mocktail|root beer|ginger beer|ginger ale|sparkling water|club soda|tonic water|wine vinegar|vinaigrette/},
+ {n:'Spicy foods',d:'often irritates the stomach and causes heartburn',i:/hot sauce|sriracha|tabasco|frank's|jalape|buffalo|spicy|chili|chile|curry|cajun|flamin|takis|kimchi|wasabi|red pepper|vindaloo|pepper jack|hot wings|nashville|tikka|masala|pad thai|kung pao|general tso|tom yum|drunken noodle|tteokbokki|salsa|pico|al pastor|birria|chipotle|code red/},
+ {n:'Citrus',d:'acidic, so it can upset the stomach or irritate skin',i:/orange|lemon|lime|grapefruit|mandarin|clementine|tangerine|cutie|citrus|key lime|margarita|sunkist|fanta|squirt|fresca|sprite|7up|mountain dew/},
+ {n:'Food dyes',d:'bright candy, cereal and sports drinks; can cause rashes or itching',i:/skittles|froot loops|fruity pebbles|lucky charms|trix|apple jacks|cap'n|gatorade|powerade|fruit punch|hawaiian punch|kool|cheetos|flamin|doritos|takis|red velvet|m&m|jolly rancher|gumm|gusher|fruit snack|fruit by the foot|roll-up|mountain dew|code red|baja blast|fanta|sunkist|sprinkles|candy|starburst|sour patch|swedish fish|nerds|airheads|laffy|twizzler|red vines|lollipop|candy corn|peeps|mike and ike|hot tamales|lemonheads|life savers|cotton candy|candy cane|pop-tart|frosted|blizzard_|jell-o|jello|popsicle|snow cone|shaved ice|slurpee|icee|zebra cake|cosmic brownie|gatorade zero_|vitaminwater|maraschino|cherry coke_/}
 ];
 const groupsOf=name=>{const l=name.toLowerCase();return GROUPS.filter(g=>g.i.test(l)&&!(g.x&&g.x.test(l)))};
-function renderAllergy(){
-  const days=Object.keys(S.food);
-  const ratedCount=days.filter(k=>SY.some(s=>S.food[k][s.k])).length;
-  const res=[];
-  for(const g of GROUPS){
-    const m=i=>groupsOf(i.name).includes(g),hits=[];
-    for(const sy of SY){const c=contrast(m,sy.k);if(flagged(c,3))hits.push({s:sy.n.toLowerCase(),...c})}
-    if(hits.length){
-      const ex={};for(const k in S.food)for(const i of S.food[k].items||[])if(m(i))ex[i.name]=(ex[i.name]||0)+1;
-      res.push({g:g.n,hits,top:Math.max(...hits.map(h=>h.r)),ex:Object.keys(ex).sort((a,b)=>ex[b]-ex[a]).slice(0,4)});
-    }
-  }
-  res.sort((a,b)=>b.top-a.top||b.hits.length-a.hits.length);
-  const level=r=>r>=.8?['Strong pattern','#ff4a5a']:r>=.65?['Likely pattern','#ff7a1a']:['Possible','#ffb300'];
-  const body=res.length?res.slice(0,6).map(x=>{const[lv,c]=level(x.top);return `<div class="al"><div class="alh"><b>${esc(x.g)}</b><span style="background:${c}">${lv}</span></div><p>${x.hits.map(h=>`${h.s.charAt(0).toUpperCase()+h.s.slice(1)} bad on ${h.b} of ${h.n} days (vs ${Math.round(h.r2*100)}% without)`).join(' · ')}</p><p class="exs">From: ${x.ex.map(esc).join(', ')}</p><div class="bar"><i style="width:${Math.round(x.top*100)}%;background:${c}"></i></div></div>`}).join(''):`<div class="empty" style="padding:16px 18px;text-align:left;font-size:15px">${ratedCount<10?`Needs about 10 days of food and how-you-feel ratings (${ratedCount} so far). Food groups like dairy, gluten, eggs and nuts that keep showing up before a bad day will be listed here.`:'No food group stands out yet. Keep logging — this updates as you go.'}</div>`;
-  $('allergy').innerHTML=body+`<p class="note">Patterns from your log only, not a diagnosis. Take this list to your doctor or an allergist to test. Swelling of the lips, tongue or throat, or trouble breathing, needs emergency care right away (call 911).</p>`;
-}
-
 /* Trigger finder: for each food, how often a symptom was "bad" the same day or the next day, vs. your normal bad-day rate. */
 /* Compare: how often a symptom is bad (same or next day) on days WITH a food vs days WITHOUT it. */
 function contrast(match,sk){
@@ -457,14 +434,46 @@ function contrast(match,sk){
   return{n,b,r,n2,r2};
 }
 const flagged=(c,min)=>c.n>=min&&c.b>=2&&c.r>=.5&&c.n2>=2&&c.r-c.r2>=.3;
-function renderTrig(){
+/* One "Foods to watch" panel: foods that keep coming before a bad day, then a plain summary of the food groups they share. */
+function renderWatch(){
   const ratedCount=Object.keys(S.food).filter(k=>SY.some(s=>S.food[k][s.k])).length;
   const names={};for(const k in S.food)for(const i of S.food[k].items||[])names[i.name.toLowerCase()]=i.name;
-  const out=[];
-  for(const s of SY)for(const l in names){const c=contrast(i=>i.name.toLowerCase()===l,s.k);if(flagged(c,2))out.push({name:names[l],s:s.n,...c})}
-  out.sort((a,b)=>(b.r-b.r2)-(a.r-a.r2)||b.n-a.n);
-  const tip=ratedCount<7?`<div class="empty" style="padding:16px 18px;text-align:left;font-size:15px">Log food and rate how you feel each day. After about a week (${ratedCount} of 7 days so far), foods that keep showing up before a bad day will appear here.</div>`:'';
-  $('trig').innerHTML=out.length?out.slice(0,8).map(f=>`<div class="tr"><b>${esc(f.name)}</b><p>${f.s} bad on ${f.b} of ${f.n} days you had it (vs ${Math.round(f.r2*100)}% of days without it)</p><div class="bar"><i style="width:${Math.round(f.r*100)}%"></i></div></div>`).join('')+tip:(tip||'<div class="empty">No clear patterns yet. Keep logging — this updates as you go.</div>');
+  const foods=[];
+  for(const l in names){
+    const hits=[];
+    for(const sy of SY){const c=contrast(i=>i.name.toLowerCase()===l,sy.k);if(flagged(c,2))hits.push({s:sy.n,...c})}
+    if(hits.length){hits.sort((a,b)=>(b.r-b.r2)-(a.r-a.r2));foods.push({name:names[l],hits,top:hits[0],g:groupsOf(names[l])})}
+  }
+  foods.sort((a,b)=>(b.top.r-b.top.r2)-(a.top.r-a.top.r2)||b.top.n-a.top.n);
+  const list=foods.slice(0,8);
+  /* groups: those that stand out on their own, plus those shared by the listed foods */
+  const G=[];
+  for(const g of GROUPS){
+    const m=i=>groupsOf(i.name).includes(g);
+    const strong=SY.some(sy=>flagged(contrast(m,sy.k),3));
+    const inList=list.filter(f=>f.g.includes(g)).map(f=>f.name);
+    if(!strong&&!inList.length)continue;
+    let ex=inList;
+    if(!ex.length){const c={};for(const k in S.food)for(const i of S.food[k].items||[])if(m(i))c[i.name]=(c[i.name]||0)+1;ex=Object.keys(c).sort((a,b)=>c[b]-c[a])}
+    G.push({g,strong,n:inList.length,ex:ex.slice(0,3)});
+  }
+  G.sort((a,b)=>b.strong-a.strong||b.n-a.n);
+  const top=G.slice(0,3);
+  const lower=t=>t.split(' (')[0].toLowerCase();
+  const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' or '+a[a.length-1];
+  const rows=list.map(f=>`<div class="tr"><b>${esc(f.name)}</b><p>${f.hits.map(h=>`${h.s} bad on ${h.b} of ${h.n} days you had it (vs ${Math.round(h.r2*100)}% without)`).join(' · ')}</p><div class="bar"><i style="width:${Math.round(f.top.r*100)}%"></i></div></div>`).join('');
+  let sum='';
+  if(top.length){
+    sum=`<p>${list.length>1?'These foods may':'This may'} point to a possible sensitivity to <b>${join(top.map(x=>esc(lower(x.g.n))))}</b>.</p>`+
+      top.map(x=>`<p><b>${esc(x.g.n.split(' (')[0])}</b> (in ${x.ex.map(e=>esc(e.toLowerCase())).join(', ')}): ${esc(x.g.d)}.</p>`).join('');
+    const odd=list.filter(f=>!f.g.length).map(f=>esc(f.name));
+    if(odd.length)sum+=`<p>${join(odd)} ${odd.length>1?'don’t':'doesn’t'} fit a common allergy group, so it may be that food itself.</p>`;
+  }else if(list.length){
+    sum=`<p>These foods don’t share a common allergy group, so it may be the foods themselves. Try leaving one out for two weeks and see if you feel better.</p>`;
+  }
+  const empty=ratedCount<7?`Log food and rate how you feel each day. After about a week (${ratedCount} of 7 days so far), foods that keep showing up before a bad day will appear here, with what they have in common.`:'No clear patterns yet. Keep logging — this updates as you go.';
+  $('watch').innerHTML=(rows||sum?rows+(sum?`<div class="sum">${sum}</div>`:''):`<div class="empty" style="padding:16px 18px;text-align:left;font-size:15px">${empty}</div>`)+
+    `<p class="note">Patterns from your log only, not a diagnosis. Take this list to your doctor or an allergist to test. Swelling of the lips, tongue or throat, or trouble breathing, needs emergency care right away (call 911).</p>`;
 }
 
 /* ---------- backup ---------- */
