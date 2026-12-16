@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Body log</title>
-<meta name="claude:search" content="A personal health tracker app with a bright frosted-glass look. Log weight, waist, chest and neck measurements and see them as line charts, and keep a quick daily food diary with autocomplete plus good, OK or bad ratings for eyes, skin rash and stomach to spot possible food triggers. Similar to a body measurement tracker or a food and symptom journal.">
+<meta name="claude:search" content="A personal health tracker app with a bright frosted-glass look. Log weight, waist, chest and neck measurements and see them as line charts, and keep a quick daily food diary with autocomplete plus good, OK or bad ratings for eyes, skin rash, stomach and sleep to spot possible food triggers. Similar to a body measurement tracker or a food and symptom journal.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -104,16 +104,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .chip.dr{background:var(--mc);color:#fff}.chip.dr span{color:rgba(255,255,255,.8)}
 .meal .inp{margin-top:10px}
 .subm{min-height:52px;margin-top:14px;font-size:17px;background:linear-gradient(180deg,color-mix(in srgb,var(--mc) 80%,#fff),var(--mc));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 20px color-mix(in srgb,var(--mc) 35%,transparent)}
-.nudge{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:16px 18px;margin-top:16px;background:linear-gradient(135deg,rgba(255,179,0,.35),rgba(255,61,139,.3)),var(--glass)}
-.nudge[hidden]{display:none}
-.nudge b{width:100%;font-size:18px}.nudge span{flex:1}
-.nudge button{min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;color:#fff;background:#ff7a1a}
-.rem{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;margin-top:12px}
-.rem div{flex:1 1 100%}.rem b{display:block}.rem span{font-size:14px;color:var(--sub)}
-.rem input{font:inherit;font-size:17px;color:var(--ink);background:var(--glass2);border:0;border-radius:14px;padding:0 10px;min-height:46px;box-shadow:inset 0 1px 0 var(--edge)}
-.rem button{min-height:46px;padding:0 20px;border-radius:999px;font-weight:700;color:#fff;background:linear-gradient(180deg,#3aa0ff,#0a6cff)}
-.rem .msg{width:100%;margin:0}
-.rem .msg:empty{display:none}
 .sum{padding:16px 18px;border-top:1px solid var(--line);font-size:16px;line-height:1.45}
 .sum:first-child{border-top:0}
 .sum p{margin:0 0 10px}
@@ -141,10 +131,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <h1>Food</h1>
   <div class="g dayb"><button id="prev" aria-label="Previous day">‹</button><span id="dayL">Today</span><button id="next" aria-label="Next day">›</button></div>
   <div id="meals"></div>
-  <div class="g nudge" id="nudge" hidden><b>Evening check-in</b><span>How did you feel today?</span><button type="button" id="nudgeB">Rate now</button></div>
   <h2 id="symH">How do you feel?</h2>
   <div class="g sym" id="sym"></div>
-  <div class="g rem"><div><b>Nightly reminder</b><span>A notification to fill this out</span></div><input type="time" id="rTime" aria-label="Reminder time"><button type="button" id="rAdd">Set</button><p class="msg" id="rMsg"></p></div>
   <h2>Foods to watch</h2>
   <div class="g" id="watch"></div>
 </section>
@@ -317,14 +305,10 @@ function freq(meal){
   for(const k in S.food)for(const it of S.food[k].items||[]){const n=it.name.toLowerCase();f[n]=f[n]||{name:it.name,c:0,m:0};f[n].c++;if(mealOf(it)===meal)f[n].m++}
   return Object.values(f).sort((a,b)=>b.m-a.m||b.c-a.c);
 }
-const STARTER={breakfast:['Coffee','Eggs','Toast','Oatmeal','Banana','Bacon','Yogurt','Orange juice'],lunch:['Sandwich','Salad','Soup','Chips','Turkey sandwich','Water','Apple','Tacos'],dinner:['Chicken','Rice','Salad','Steak','Pasta','Broccoli','Potatoes','Pizza'],snacks:['Nuts','Apple','Chips','Cheese','Popcorn','Protein bar','Cookies','Ice cream']};
 function sugs(q,meal){
   const mine=freq(meal);q=q.toLowerCase().trim();
   const taken=new Set(draft.map(d=>d.toLowerCase()));
-  if(!q){
-    const l=[...mine.filter(x=>x.m).map(x=>x.name),...STARTER[meal]].filter((n,i,a)=>a.findIndex(x=>x.toLowerCase()===n.toLowerCase())===i&&!taken.has(n.toLowerCase()));
-    return{hd:mine.some(x=>x.m)?'Your usual':'Quick add',list:l.slice(0,8)};
-  }
+  if(!q)return{hd:'',list:[]};
   const qw=q.split(' ').filter(Boolean);const hit=s=>{const l=s.toLowerCase();if(l.startsWith(q)||l.replace(/[-']/g,' ').startsWith(q))return 2;const ws=l.split(/[\s\-&']+/);return qw.every(x=>ws.some(w=>w.startsWith(x)))?1:l.includes(q)&&q.length>2?.5:0};
   const seen=new Set(taken),out=[];
   const add=(n,score)=>{const l=n.toLowerCase();if(seen.has(l)||!score)return;seen.add(l);out.push([n,score])};
@@ -360,7 +344,7 @@ $('meals').addEventListener('click',e=>{
   if(b.dataset.id){const r=dayRec(day);r.items=r.items.filter(i=>i.id!==b.dataset.id);save();renderFood()}
 });
 
-const SY=[{k:'eyes',n:'Eyes'},{k:'rash',n:'Rash'},{k:'stomach',n:'Stomach'}];
+const SY=[{k:'eyes',n:'Eyes'},{k:'rash',n:'Rash'},{k:'stomach',n:'Stomach'},{k:'sleep',n:'Sleep'}];
 const LV=[{k:'good',n:'Good'},{k:'ok',n:'OK'},{k:'bad',n:'Bad'}];
 $('sym').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=dayRec(day);r[b.dataset.s]=r[b.dataset.s]===b.dataset.v?undefined:b.dataset.v;save();renderFood()};
 
@@ -382,22 +366,9 @@ function renderFood(){
   flash=null;
   renderSug();
   $('sym').innerHTML=SY.map(s=>`<div class="sr"><b>${s.n}</b><div>${LV.map(l=>`<button type="button" class="${l.k}" data-s="${s.k}" data-v="${l.k}" aria-pressed="${r[s.k]===l.k}">${l.n}</button>`).join('')}</div></div>`).join('');
-  const rem=S.remind,now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
-  $('nudge').hidden=!(day===today&&rem&&hm>=rem&&!SY.some(s=>r[s.k]));
   renderWatch();
 }
 
-/* ---------- nightly reminder ---------- */
-$('rTime').value=S.remind||'20:30';
-$('rTime').onchange=()=>{S.remind=$('rTime').value||'20:30';save();renderFood()};
-$('rAdd').onclick=()=>{
-  const t=($('rTime').value||'20:30').replace(':',''),d=key(new Date()).replace(/-/g,'');
-  S.remind=$('rTime').value||'20:30';save();
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Body Log//EN','BEGIN:VEVENT','UID:bodylog-nightly-checkin','DTSTAMP:'+d+'T000000Z','DTSTART:'+d+'T'+t+'00','DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:Body Log: how did you feel today?','DESCRIPTION:Open Body Log and rate your eyes\\, rash and stomach.','URL:'+location.href.split('#')[0],'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:How did you feel today?','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);a.download='body-log-reminder.ics';document.body.appendChild(a);a.click();a.remove();
-  $('rMsg').textContent='Your phone will ask to add it to Calendar — tap Add. It repeats every night at this time.';
-};
-$('nudgeB').onclick=()=>$('symH').scrollIntoView({behavior:'smooth'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(day!==key(new Date())&&!openMeal)day=key(new Date());renderFood()}});
 
 /* Allergy & sensitivity finder: groups foods by common allergens/irritants, then checks which groups keep coming before a bad day. */
@@ -412,8 +383,8 @@ const GROUPS=[
  {n:'Shellfish',d:'shrimp, crab and lobster; a common adult allergy that can cause hives',i:/shrimp|crab|lobster|scallop|clam|mussel|oyster|crawfish|calamari|octopus|prawn|california roll|gumbo|jambalaya|paella|étouffée|etouffee|ceviche|shellfish|tempura roll|dragon roll|rangoon|seafood/},
  {n:'Sesame',d:'seeds, tahini and hummus; can cause hives and itchy eyes',i:/sesame|hummus|tahini|everything bagel|baba ganoush|halva|bagel|hamburger bun|sushi|bibimbap|bulgogi|poke/},
  {n:'Nightshades (tomato, potato, peppers)',d:'tomatoes, potatoes and peppers; can flare rashes or upset the stomach',i:/tomato|potato|fries|hash brown|tater|bell pepper|jalape|chili|chile|salsa|ketchup|marinara|pizza|eggplant|paprika|hot sauce|sriracha|cayenne|chips|lay's|pringles|ruffles|pico|bloody mary|enchilada|gazpacho|shakshuka|bolognese|spaghetti|lasagna|v8|curry|tikka|cajun|buffalo|frank's|tabasco|takis|cheetos|doritos|poutine|goulash|pepperoni_|bbq sauce|cocktail sauce|gumbo|jambalaya|pozole|mole/,x:/sweet potato|chocolate chip|chipotle_/},
- {n:'Caffeine',d:'coffee, tea and soda; often irritates the stomach',i:/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|cold brew|frappuccino|cortado|flat white|\btea\b|black tea|green tea|iced tea|sweet tea|earl grey|matcha|chai|energy|red bull|monster|rockstar|\bbang\b|celsius|reign|ghost|c4|alani|5-hour|\bcola|coke|pepsi|dr pepper|mountain dew|code red|pre-workout|yerba|dunkin|starbucks|dutch bros|rebel|arnold palmer|oolong|kombucha|refresher|thai iced/,x:/decaf|herbal|chamomile|peppermint tea|ginger tea|rooibos|coke zero_/},
- {n:'Alcohol',d:'can irritate the stomach, flush the skin and redden the eyes',i:/beer|\bipa\b|lager|pilsner|\bale\b|stout|guinness|porter|hefeweizen|wine|ros[eé]|champagne|prosecco|cabernet|merlot|pinot|zinfandel|malbec|syrah|chardonnay|sauvignon|riesling|moscato|sangria|\bport\b|sake|cocktail|margarita|mojito|martini|old fashioned|manhattan|mule|bloody mary|mimosa|bellini|colada|daiquiri|cosmopolitan|long island|gin\b|vodka|\brum\b|whiskey|bourbon|scotch|tequila|paloma|negroni|spritz|mai tai|collins|baileys|irish cream|kahl|toddy|seltzer|white claw|truly|high noon|hard cider|twisted tea|bud light|budweiser|coors|miller|michelob|corona|modelo|pacifico|dos equis|heineken|stella|blue moon|sam adams|pabst|busch|natural light|yuengling|sierra nevada|irish coffee/,x:/non-alcoholic|mocktail|root beer|ginger beer|ginger ale|sparkling water|club soda|tonic water|wine vinegar|vinaigrette/},
+ {n:'Caffeine',d:'coffee, tea and soda; often irritates the stomach and can disturb sleep',i:/coffee|espresso|latte|cappuccino|americano|mocha|macchiato|cold brew|frappuccino|cortado|flat white|\btea\b|black tea|green tea|iced tea|sweet tea|earl grey|matcha|chai|energy|red bull|monster|rockstar|\bbang\b|celsius|reign|ghost|c4|alani|5-hour|\bcola|coke|pepsi|dr pepper|mountain dew|code red|pre-workout|yerba|dunkin|starbucks|dutch bros|rebel|arnold palmer|oolong|kombucha|refresher|thai iced/,x:/decaf|herbal|chamomile|peppermint tea|ginger tea|rooibos|coke zero_/},
+ {n:'Alcohol',d:'can disturb sleep, irritate the stomach and redden the eyes',i:/beer|\bipa\b|lager|pilsner|\bale\b|stout|guinness|porter|hefeweizen|wine|ros[eé]|champagne|prosecco|cabernet|merlot|pinot|zinfandel|malbec|syrah|chardonnay|sauvignon|riesling|moscato|sangria|\bport\b|sake|cocktail|margarita|mojito|martini|old fashioned|manhattan|mule|bloody mary|mimosa|bellini|colada|daiquiri|cosmopolitan|long island|gin\b|vodka|\brum\b|whiskey|bourbon|scotch|tequila|paloma|negroni|spritz|mai tai|collins|baileys|irish cream|kahl|toddy|seltzer|white claw|truly|high noon|hard cider|twisted tea|bud light|budweiser|coors|miller|michelob|corona|modelo|pacifico|dos equis|heineken|stella|blue moon|sam adams|pabst|busch|natural light|yuengling|sierra nevada|irish coffee/,x:/non-alcoholic|mocktail|root beer|ginger beer|ginger ale|sparkling water|club soda|tonic water|wine vinegar|vinaigrette/},
  {n:'Spicy foods',d:'often irritates the stomach and causes heartburn',i:/hot sauce|sriracha|tabasco|frank's|jalape|buffalo|spicy|chili|chile|curry|cajun|flamin|takis|kimchi|wasabi|red pepper|vindaloo|pepper jack|hot wings|nashville|tikka|masala|pad thai|kung pao|general tso|tom yum|drunken noodle|tteokbokki|salsa|pico|al pastor|birria|chipotle|code red/},
  {n:'Citrus',d:'acidic, so it can upset the stomach or irritate skin',i:/orange|lemon|lime|grapefruit|mandarin|clementine|tangerine|cutie|citrus|key lime|margarita|sunkist|fanta|squirt|fresca|sprite|7up|mountain dew/},
  {n:'Food dyes',d:'bright candy, cereal and sports drinks; can cause rashes or itching',i:/skittles|froot loops|fruity pebbles|lucky charms|trix|apple jacks|cap'n|gatorade|powerade|fruit punch|hawaiian punch|kool|cheetos|flamin|doritos|takis|red velvet|m&m|jolly rancher|gumm|gusher|fruit snack|fruit by the foot|roll-up|mountain dew|code red|baja blast|fanta|sunkist|sprinkles|candy|starburst|sour patch|swedish fish|nerds|airheads|laffy|twizzler|red vines|lollipop|candy corn|peeps|mike and ike|hot tamales|lemonheads|life savers|cotton candy|candy cane|pop-tart|frosted|blizzard_|jell-o|jello|popsicle|snow cone|shaved ice|slurpee|icee|zebra cake|cosmic brownie|gatorade zero_|vitaminwater|maraschino|cherry coke_/}
