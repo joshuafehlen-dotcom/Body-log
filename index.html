@@ -132,6 +132,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <div class="g dayb"><button id="prev" aria-label="Previous day">‹</button><span id="dayL">Today</span><button id="next" aria-label="Next day">›</button></div>
   <div id="meals"></div>
   <h2 id="symH">How do you feel?</h2>
+  <p class="note" id="symN" style="margin:-4px 6px 10px;padding:0;border:0;font-size:15px"></p>
   <div class="g sym" id="sym"></div>
   <h2>Foods to watch</h2>
   <div class="g" id="watch"></div>
@@ -365,6 +366,8 @@ function renderFood(){
     </div>`}).join('');
   flash=null;
   renderSug();
+  const pd=parse(day);pd.setDate(pd.getDate()-1);
+  $('symN').textContent=`Food often affects you the next day, so these answers are matched to what you ate ${day===today?'yesterday':'the day before ('+fmtD(key(pd),{weekday:'long'})+')'}.`;
   $('sym').innerHTML=SY.map(s=>`<div class="sr"><b>${s.n}</b><div>${LV.map(l=>`<button type="button" class="${l.k}" data-s="${s.k}" data-v="${l.k}" aria-pressed="${r[s.k]===l.k}">${l.n}</button>`).join('')}</div></div>`).join('');
   renderWatch();
 }
@@ -390,15 +393,15 @@ const GROUPS=[
  {n:'Food dyes',d:'bright candy, cereal and sports drinks; can cause rashes or itching',i:/skittles|froot loops|fruity pebbles|lucky charms|trix|apple jacks|cap'n|gatorade|powerade|fruit punch|hawaiian punch|kool|cheetos|flamin|doritos|takis|red velvet|m&m|jolly rancher|gumm|gusher|fruit snack|fruit by the foot|roll-up|mountain dew|code red|baja blast|fanta|sunkist|sprinkles|candy|starburst|sour patch|swedish fish|nerds|airheads|laffy|twizzler|red vines|lollipop|candy corn|peeps|mike and ike|hot tamales|lemonheads|life savers|cotton candy|candy cane|pop-tart|frosted|blizzard_|jell-o|jello|popsicle|snow cone|shaved ice|slurpee|icee|zebra cake|cosmic brownie|gatorade zero_|vitaminwater|maraschino|cherry coke_/}
 ];
 const groupsOf=name=>{const l=name.toLowerCase();return GROUPS.filter(g=>g.i.test(l)&&!(g.x&&g.x.test(l)))};
-/* Trigger finder: for each food, how often a symptom was "bad" the same day or the next day, vs. your normal bad-day rate. */
-/* Compare: how often a symptom is bad (same or next day) on days WITH a food vs days WITHOUT it. */
+/* Reactions show up the next day, so each day's ratings are matched to the food eaten the day before. */
+/* Compare: how often a symptom is bad the day after eating a food vs the day after NOT eating it. */
 function contrast(match,sk){
   const next=k=>{const d=parse(k);d.setDate(d.getDate()+1);return key(d)};
   let n=0,b=0,n2=0,b2=0;
   for(const k in S.food){
     const it=S.food[k].items||[];if(!it.length)continue;
-    const a=S.food[k][sk],nx=S.food[next(k)]&&S.food[next(k)][sk];if(!a&&!nx)continue;
-    const bad=a==='bad'||nx==='bad';
+    const nx=S.food[next(k)]&&S.food[next(k)][sk];if(!nx)continue;
+    const bad=nx==='bad';
     if(it.some(match)){n++;if(bad)b++}else{n2++;if(bad)b2++}
   }
   const r=n?b/n:0,r2=n2?b2/n2:0;
@@ -432,7 +435,7 @@ function renderWatch(){
   const top=G.slice(0,3);
   const lower=t=>t.split(' (')[0].toLowerCase();
   const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' or '+a[a.length-1];
-  const rows=list.map(f=>`<div class="tr"><b>${esc(f.name)}</b><p>${f.hits.map(h=>`${h.s} bad on ${h.b} of ${h.n} days you had it (vs ${Math.round(h.r2*100)}% without)`).join(' · ')}</p><div class="bar"><i style="width:${Math.round(f.top.r*100)}%"></i></div></div>`).join('');
+  const rows=list.map(f=>`<div class="tr"><b>${esc(f.name)}</b><p>${f.hits.map(h=>`${h.s} bad the day after on ${h.b} of ${h.n} days you had it (vs ${Math.round(h.r2*100)}% without)`).join(' · ')}</p><div class="bar"><i style="width:${Math.round(f.top.r*100)}%"></i></div></div>`).join('');
   let sum='';
   if(top.length){
     sum=`<p>${list.length>1?'These foods may':'This may'} point to a possible sensitivity to <b>${join(top.map(x=>esc(lower(x.g.n))))}</b>.</p>`+
